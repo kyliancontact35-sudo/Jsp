@@ -592,8 +592,8 @@ var COUPS_FLUIDES = (() => {
         return {
           face: true,
           etapes: [
-            { nom: "avancer en pivotant", d: 0.26, bras: deux({ leve: 60, vers: 10, coude: 120 }), jambes: paire(c, { leve: 24, genou: 36, pointe: -8 }, { leve: 2, genou: 34, pointe: -10 }), buste: { penche: 10, tourne: 26 * s }, tourne: 130 * s, jusqua: 0.5 },
-            { nom: "frapper", d: 0.14, bras: paire(c, { leve: 88, vers: 96, coude: 142 }, { leve: 58, vers: 0, coude: 124 }), jambes: paire(c, { leve: 24, genou: 28 }, { leve: -10, genou: 22, pointe: 10 }), buste: { penche: 4, tourne: 34 * s }, tourne: 262 * s },
+            { nom: "avancer en pivotant", d: 0.26, bras: deux({ leve: 60, vers: 10, coude: 120 }), jambes: paire(c, { leve: 24, genou: 36, pointe: -8 }, { leve: 2, genou: 34, pointe: -10 }), buste: { penche: 10, tourne: 26 * s }, tourne: 130 * s, jusqua: 0.4 },
+            { nom: "frapper", d: 0.14, bras: paire(c, { leve: 88, vers: 96, coude: 142 }, { leve: 58, vers: 0, coude: 124 }), jambes: paire(c, { leve: 24, genou: 28 }, { leve: -10, genou: 22, pointe: 10 }), buste: { penche: 4, tourne: 34 * s }, tourne: 262 * s, avance: 0.1 },
             { nom: "revenir", d: 0.26, ...GARDE_G, buste: { penche: 6 }, tourne: 360 * s },
           ],
           retour: 0.36,

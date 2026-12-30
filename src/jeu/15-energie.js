@@ -3,6 +3,19 @@
 // ─────────────────────────────────────────────────────────────────────────────
 var FLUX = { dash: 5, eau: 2.2, mur: 3.4, course: 9, seuil: 8, jambes: 0.95 };
 
+// De quel côté le contourner : le plus dégagé (1 : par sa gauche à soi)
+function monteCote(m, a, u) {
+  const place = (c) => {
+    const x = a[0] + u[1] * 0.95 * c,
+      z = a[2] - u[0] * 0.95 * c,
+      demi = (m.K.monde.demiArene ?? 12) - 0.7;
+    if (Math.max(Math.abs(x), Math.abs(z)) > demi) return -9;
+    let libre = 9;
+    for (const s of Qp(m.K.monde)) libre = Math.min(libre, Math.hypot(s.x - x, s.z - z));
+    return Math.min(libre, 1.2);
+  };
+  return place(1) >= place(-1) ? 1 : -1;
+}
 // ── Le dash : une détente des jambes si rapide que l'œil ne voit que des traits ──
 // sens : avant, arriere, gauche, droite (par rapport à soi), ou « devant lui », « derrière lui »
 function cvDash(m, adv, { sens = "avant", distance = 4, dir = null, face = true, leger = false } = {}) {
@@ -31,6 +44,24 @@ function cvDash(m, adv, { sens = "avant", distance = 4, dir = null, face = true,
       [autre(pousse)]: { leve: 58 * Math.max(0.3, x), ecarte: 14 * Math.abs(y), genou: 82, pointe: 12 },
     };
   void cap0;
+  // « derrière lui » : trop vite pour être vu, mais bien par le côté, pas au travers
+  const contourne =
+    sens === "derriere_lui" && a
+      ? (() => {
+          const c = monteCote(m, a, u),
+            brasDash = { g: { leve: 60, vers: 158, coude: 16 }, d: { leve: 60, vers: 158, coude: 16 } };
+          let o = [0, 0];
+          return [
+            { nom: "jaillir", va: [Math.max(0.15, D - 0.45), 1.05 * c], effet: "disparait", buste: { penche: 18, incline: 8 * c }, salto: 36, roue: -12 * c, tourne: 0 },
+            { nom: "passer à côté de lui", va: [D + 0.4, 1.1 * c], buste: { penche: 14, incline: -12 * c }, salto: 22, roue: 18 * c, tourne: -70 * c },
+            { nom: "surgir dans son dos", va: [D + 0.85, 0.3 * c], buste: { penche: 10, incline: -10 * c }, salto: 10, roue: 10 * c, tourne: -180 * c },
+          ].map(({ va, ...e }) => {
+            const v = [va[0] - o[0], va[1] - o[1]];
+            o = va;
+            return { ...e, d: cvBorne(Math.hypot(...v) / 55, 0.034, 0.12), vol: true, courbe: true, gravite: 1, fantome: true, jambes: lance, bras: brasDash, avance: v };
+          });
+        })()
+      : null;
   return {
     id: "dash",
     face,
@@ -48,7 +79,7 @@ function cvDash(m, adv, { sens = "avant", distance = 4, dir = null, face = true,
         salto: 14 * x,
         roue: -8 * y,
       },
-      {
+      ...(contourne ?? [{
         nom: "jaillir",
         d: leger ? t * 1.7 : t,
         vol: true,
@@ -62,7 +93,7 @@ function cvDash(m, adv, { sens = "avant", distance = 4, dir = null, face = true,
         roue: -26 * y,
         tourne: tour,
         avance: [distance * x * 0.93, distance * y * 0.93],
-      },
+      }]),
       {
         nom: "freiner",
         d: 0.19,
@@ -72,7 +103,8 @@ function cvDash(m, adv, { sens = "avant", distance = 4, dir = null, face = true,
         buste: { penche: 24 - 6 * x },
         salto: tour ? 8 : -10 * x,
         roue: 8 * y,
-        avance: [distance * x * 0.07, distance * y * 0.07],
+        avance: contourne ? [0, 0] : [distance * x * 0.07, distance * y * 0.07],
+        ...(contourne ? { tourne: contourne.at(-1).tourne } : {}),
       },
     ],
     retour: 0.3,

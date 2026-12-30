@@ -13,7 +13,13 @@ var cvSabreTire = (m) => m.sabre?.etat === "main",
 function cvPartDuCoup(g, segment, victime, touche = null) {
   const E = g.P.etapes;
   let i = Math.max(0, g.vus);
-  if (!E.some((e) => e.vise)) return 1;
+  if (!E.some((e) => e.vise)) {
+    // un geste sans cible précise : le premier choc compte, les suivants ne font que prolonger le même coup
+    const vu = (g.donnes ??= new Map()),
+      deja = vu.get("libre") ?? 0;
+    vu.set("libre", deja + 1);
+    return deja ? 0.25 : 1;
+  }
   for (; i < E.length && !E[i].vise; ) i++;
   if (i >= E.length || i > Math.max(0, g.vus) + 1) for (i = Math.max(0, g.vus); i > 0 && !E[i].vise; ) i--;
   if (!E[i].vise) return 0.15;

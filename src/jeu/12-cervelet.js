@@ -425,13 +425,20 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
           haut = Math.max(haut, solRep(b[0], b[2]) - b[1]);
         }
         haut += etapes[j].reste ?? 0;
-        vol = { a: x - (k ? CV.pas : 0), b: tb, A, B: [B0[0], cb[1] + haut, B0[2]], g: e.gravite ?? CV.g, j };
+        vol = { a: x - (k ? CV.pas : 0), b: tb, A, B: [B0[0], cb[1] + haut, B0[2]], g: e.gravite ?? CV.g, j, courbe: !!e.courbe };
       }
       if (vol && x > vol.b + 1e-6) vol = null;
       if (vol) {
         const D = vol.b - vol.a,
           u = cvBorne((x - vol.a) / D, 0, 1),
           c = [vol.A[0] + (vol.B[0] - vol.A[0]) * u, vol.A[1] + (vol.B[1] - vol.A[1]) * u + 0.5 * vol.g * D * D * u * (1 - u), vol.A[2] + (vol.B[2] - vol.A[2]) * u];
+        if (vol.courbe) {
+          // une trajectoire dessinée (le dash) : elle passe par chaque étape au lieu de filer droit
+          const f = fAv(x) - fAv(vol.a),
+            g = fGa(x) - fGa(vol.a);
+          c[0] = vol.A[0] + av[0] * f + ga[0] * g;
+          c[2] = vol.A[2] + av[1] * f + ga[1] * g;
+        }
         s = cvCorps(os, l, [0, 0, 0]);
         racine = cvMoins(c, cvCentre(os, s));
         s = s.map((y) => ({ p: cvPlus(y.p, racine), r: y.r }));

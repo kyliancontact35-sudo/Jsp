@@ -1054,11 +1054,12 @@ function cO(e, { sauver: t }) {
         }),
         e.vue.montrerFantome(y && E),
         e.ecran.majMenu(),
+        majGestes(e),
         r.maj(),
         ie("viserPouvoir").classList.toggle("on", m?.type === "pouvoir"),
         ie("boutonCamera").classList.toggle("on", R));
       for (const q of ["marche", "course"]) ie("allure-" + q).classList.toggle("on", (S?.allure ?? "marche") === q);
-      for (const q of document.querySelectorAll("[data-cle]")) q.classList.toggle("on", !!m && q.dataset.cle === m.cle);
+      for (const q of document.querySelectorAll("[data-cle]")) q.dataset.cle.startsWith("g_") || q.classList.toggle("on", !!m && q.dataset.cle === m.cle);
       e.vue.ecran.style.cursor = m ? "crosshair" : "";
     }));
   const b = { stabilite: { couple: 160 }, ancre: { force: 1500 }, muscles: { gain: 1 }, protection: { joules: 40 } };

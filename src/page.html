@@ -104,6 +104,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 #volet h3,#tiroir h3{margin:0 0 8px;font:600 16px/1.2 var(--ui);color:var(--ciel)}#volet .rang+.rang,#volet .rang+h3{margin-top:9px}
 .aide{margin:9px 0 0;color:var(--doux);font-size:14px;line-height:1.4}.aide b{color:var(--encre)}
 .reglage{display:grid;grid-template-columns:auto minmax(0,1fr) 3.6em;align-items:center;gap:10px;margin-top:9px;font-size:15px}.reglage input{width:100%;accent-color:var(--or);min-height:30px}.reglage output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.flux{display:grid;grid-template-columns:minmax(0,1fr) 3.6em;align-items:center;gap:10px;margin:2px 0 6px}.flux meter{width:100%;height:14px}.flux output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}[data-volet] .btn[hidden],[data-sabre][hidden]{display:none}
 .ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px}.ligne input{min-height:40px;padding:0 11px;border:1px solid #ffffff40;background:#0e0b14;font-size:16px}
 </style>
 <style>
@@ -147,10 +148,14 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
   <div id="droite">
     <div id="volet" hidden>
       <div data-volet="attaque"><h3>Attaque</h3><div class="rang" id="actions"></div><h3>Autres coups</h3><div class="rang" id="coups"></div>
+        <h3 data-sabre>Au sabre</h3><div class="rang" id="sabres" data-sabre></div><h3>Coups fluides</h3><div class="rang" id="fluides"></div>
         <p class="aide">Choisis un coup, puis <b>clique la partie du corps</b> visée : le personnage s'approche s'il est trop loin. Pour <b>projeter</b>, il doit déjà tenir l'adversaire.</p></div>
-      <div data-volet="defense"><h3>Défense</h3><div class="rang" id="gardes"></div><h3>Esquive</h3><div class="rang" id="esquives"></div><h3>Pose</h3><div class="rang" id="poses"></div>
+      <div data-volet="defense"><h3>Défense</h3><div class="rang" id="gardes"></div><h3>Esquive</h3><div class="rang" id="esquives"></div><h3>Acrobaties</h3><div class="rang" id="acrobaties"></div><h3>Pose</h3><div class="rang" id="poses"></div>
         <p class="aide">Tire les <b>points blancs</b> du fantôme pour ajuster la pose. Une main ou un pied entraîne tout le membre ; le point devant le bassin fait tourner le corps.</p></div>
-      <div data-volet="competence"><h3>Compétence</h3><div class="rang" id="elements"></div><div class="rang" id="formes"></div>
+      <div data-volet="competence"><h3>Énergie</h3><div class="flux"><meter id="fluxJ" min="0" max="100" low="20" value="100" aria-label="Énergie restante"></meter><output id="fluxV">100 %</output></div>
+        <p class="aide" id="fluxEtat" style="margin-top:0"></p><div class="rang" id="flux"></div>
+        <p class="aide">Une fois l'énergie dans ses pieds, il marche et court <b>sur l'eau</b>, et tient <b>à la verticale</b> sur les murs et les arbres (menu Déplacement). Elle s'use tant qu'il la tient.</p>
+        <h3>Éléments</h3><div class="rang" id="elements"></div><div class="rang" id="formes"></div>
         <div class="reglage"><label for="puissance">Puissance</label><input id="puissance" type="range" min="1" max="5" step="1" value="3"><output id="puissanceV">3</output></div>
         <p class="aide">Coût : <span id="cout"></span></p>
         <div class="rang" style="margin-top:9px"><button id="viserPouvoir" class="btn prim">Viser</button></div>
@@ -161,6 +166,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
         <p class="aide"><b>Ramasser</b> : clique un objet du décor. <b>Lancer</b> : clique l'adversaire ou le sol.</p></div>
       <div data-volet="deplacement"><h3>Déplacement</h3><div class="rang" id="allures" role="group" aria-label="Allure"></div><h3>Dash</h3><div class="rang" id="dashs"></div>
         <p class="aide"><b>Clique au sol</b>, fais glisser l'<b>anneau blanc</b>, ou pousse la destination avec <kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd>. Le personnage contourne les obstacles et monte les marches.</p>
+        <h3 style="margin-top:12px">À la verticale</h3><div class="rang" id="murs"></div>
         <h3 style="margin-top:12px">Saut</h3><div class="rang" id="sauts"></div>
         <p class="aide">Choisis un saut, puis <b>clique où retomber</b>. Pour prendre appui, clique d'abord au pied d'un <b>pilier</b>, d'un mur ou d'un arbre.</p></div>
     </div>
@@ -197,7 +203,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 
 #journal{margin:0;padding:0;list-style:none;font-size:14px;color:var(--doux)}#journal li{padding:4px 0;border-bottom:1px solid #ffffff12}#journal li:first-child{color:var(--encre)}
 #tiroir label.case{display:flex;gap:9px;align-items:center;min-height:34px}#tiroir input[type=checkbox]{width:18px;height:18px;accent-color:var(--ciel)}
 /* Téléphone : barres en haut, menu en ligne, tchat en bas */
-@media (min-width:900px) and (max-width:1439px){#version .btn{padding:0 9px;font-size:14px;gap:6px}#version kbd,#boutons kbd{min-width:20px;height:21px;padding:0 5px;font-size:12px}#boutons{gap:7px}#boutons .btn{padding:0 6px;font-size:16px;gap:6px}}
+@media (min-width:900px) and (max-width:1439px){#menu{width:auto;flex:none}#menu button{grid-template-columns:22px auto auto;font-size:16px;padding:0 10px;gap:9px}#boutons{grid-template-columns:auto auto minmax(0,1fr)}#version .btn{padding:0 9px;font-size:14px;gap:6px}#version kbd,#boutons kbd{min-width:20px;height:21px;padding:0 5px;font-size:12px}#boutons{gap:7px}#boutons .btn{padding:0 6px;font-size:16px;gap:6px}}
 @media (max-width:899px),(max-height:520px){
 #hud{grid-template:"g d" auto "t t" auto "v m" 1fr "l l" auto "p p" auto "c c" auto/1fr 1fr;padding:8px;gap:6px}
 .camp{gap:4px 7px}.portrait{width:42px;grid-row:1/4}.camp h2{gap:7px;font-size:18px}.camp h2 small{display:none}.camp p{font-size:12px;min-height:0}.barre b{font-size:12px}.barre{height:18px}.barre.fine{width:86%;height:10px}.barre.souffle{width:66%;height:7px}

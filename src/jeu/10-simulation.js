@@ -18409,7 +18409,10 @@ function fw(e, t) {
         ? { type: "lancerObjet", cible: { perso: t, os: i(r.cible) } }
         : { type: "lancerObjet", direction: Ya.includes(r.direction) ? r.direction : "devant", distance: +r.distance || 4 };
   else if (r?.type === "frapper_sol") n.action = { type: "frapperSol" };
-  else if (r?.type === "sauter") n.action = dM(r);
+  else if (r?.type === "mouvement") {
+    const s = gesteSuite(r);
+    s.length && ((n.action = { type: "mouvement", suite: s }), delete n.deplacement);
+  } else if (r?.type === "sauter") n.action = dM(r);
   else if (r?.type === "esquiver")
     n.action = { type: "esquiver", direction: (r.dash ? Y0 : $0).includes(r.direction) ? r.direction : r.dash ? "avant" : "arriere", ...sM(r) };
   else if (r?.type === "pouvoir") {
@@ -18455,6 +18458,7 @@ function dw(e, t, n, r, i = "boutons") {
         a.direction !== void 0 && (s.action.direction = a.direction),
         a.elan && (s.action.elan = !0),
         a.appui && (s.action.appui = a.appui.slice()),
+        a.suite && (s.action.suite = JSON.parse(JSON.stringify(a.suite))),
         e.allure === "course" && ["frappe", "saisie", "ramasser"].includes(a.type) && (s.action.course = !0),
         a.objet && (s.action.objet = r.entites.deObjet(a.objet)?.id));
   return (
@@ -19324,6 +19328,8 @@ function zw(e, t, n, { actif: r = !1, actions: i = null, pouvoirs: s = null } = 
               ? "bondir"
               : s?.enCours(M)
                 ? "concentrer son énergie"
+                : m?.type === "mouvement" && gesteVise(y)
+                  ? "armer un coup"
                 : m && ["armer", "frapper"].includes(m.phase)
                   ? m.type === "saisie"
                     ? "tendre la main"
@@ -19587,6 +19593,21 @@ function Vw(e, t, { actif: n = !1, vigilance: r, actions: i, pouvoirs: s, delai:
                   bas: !/tête|torse/.test(j),
                 },
           );
+      }
+    }
+    if (R?.type === "mouvement") {
+      const oe = gesteVise(L.m);
+      if (oe && P < oe.portee) {
+        const j = Gw[oe.os.split("_")[0]] ?? "lui";
+        w.push({
+          cle: "coup:" + R.idEv + "." + oe.rang,
+          genre: "coup",
+          reste: oe.reste,
+          texte: `${v.nom} voit ${L.nom} ${oe.lame ? "lever sa lame" : "armer un coup"} vers ${j}`,
+          detail: "Il est à portée : ce coup va toucher.",
+          pied: oe.pied,
+          bas: !/tête|torse/.test(j),
+        });
       }
     }
     if (
@@ -20692,8 +20713,9 @@ function rm(e, { noter: t = () => {} } = {}) {
       zone: B.zone,
       ...(B.direction ? { direction: B.direction } : {}),
       ...(B.dash ? { dash: !0 } : B.buste ? { buste: !0 } : {}),
+      ...(B.suite ? { suite: JSON.parse(JSON.stringify(B.suite)) } : {}),
     }),
-      (B.type === "esquiver" || B.type === "sauter") && (o.dest = null),
+      (B.type === "esquiver" || B.type === "sauter" || B.type === "mouvement") && (o.dest = null),
       t(s().nom + " : " + B.label.toLowerCase() + " prévu" + (/^(garde|esquive)/i.test(B.label) ? "e" : "") + "."));
   }
   const _ = () => {
@@ -20781,6 +20803,7 @@ function rm(e, { noter: t = () => {} } = {}) {
       pouvoir: "Sort",
       sauter: "Saut",
       esquiver: "Esquive",
+      mouvement: "Geste",
     },
     N = () => o.pose.some((B, Y) => B.some((H, K) => Math.abs(H - s().m.pose[Y][K]) > 0.01)),
     q = (B) => B.replace(/^(la |le |les |l')/, "");
@@ -20800,7 +20823,7 @@ function rm(e, { noter: t = () => {} } = {}) {
         const de = D()?.longueur || 0;
         de > 0.15 && (K.push({ nom: "Approche", duree: L(de) }), (Q += de));
       }
-      (K.push({ nom: O[le], duree: le === "pouvoir" ? (e.pouvoirs?.dureeDe(Pe.tech) ?? 0.2 + 0.08 * Pe.tech.puissance) : x[le], fort: !0 }),
+      (K.push({ nom: O[le], duree: le === "pouvoir" ? (e.pouvoirs?.dureeDe(Pe.tech) ?? 0.2 + 0.08 * Pe.tech.puissance) : le === "mouvement" ? gesteDuree(Pe.suite) : x[le], fort: !0 }),
         le === "pouvoir"
           ? (se += $a(Pe.tech.forme, Pe.tech.puissance, B.stats))
           : le === "sauter"
@@ -20829,11 +20852,12 @@ function rm(e, { noter: t = () => {} } = {}) {
             sauter: () => (H.appui ? "en prenant appui" : H.elan ? "avec élan" : H.point ? "arrêté" : "sur place"),
             lancerObjet: () => (H.iCible !== void 0 ? "vers " + os(H.iCible) : "vers le sol"),
             garde: () => ({ tete: "haute", torse: "basse", parade: "parade" })[H.zone],
+            mouvement: () => H.suite.map(gesteRaconte).join(", puis "),
           }[H.type]?.() ?? null));
     }
     for (const le of o.suite || [])
       (le.deplacement && K.push({ nom: le.deplacement.allure === "course" ? "Course" : "Marche", duree: L(+le.deplacement.distance || 1) }),
-        le.action && K.push({ nom: O[le.action.type] || "Action", duree: x[le.action.type] || 0.6, fort: !0 }));
+        le.action && K.push({ nom: O[le.action.type] || "Action", duree: le.action.type === "mouvement" ? gesteDuree(le.action.suite) : x[le.action.type] || 0.6, fort: !0 }));
     return (
       ne && !K.length && K.push({ nom: "Pose", duree: 0.8 }),
       !K.length && !o.paroles
@@ -20885,6 +20909,8 @@ function rm(e, { noter: t = () => {} } = {}) {
           B.grimoire.map((le) => `« ${le.nom} » (${le.element}, ${le.forme}, puissance ${le.puissance})`).join(", ") +
           ". "
         : "") +
+      (B.m.sabre ? `${B.nom} a un sabre, ${B.m.sabre.etat === "main" ? "en main" : "au fourreau"}. ` : "") +
+      (B.m.mural ? `${B.nom} tient à la verticale sur une paroi. ` : B.m.concentre ? `L'énergie de ${B.nom} tient ses appuis : il peut marcher sur l'eau. ` : "") +
       (V(H.p) ? "Appuis proches : " + V(H.p) + ". " : "") +
       "Objets proches : " +
       (oe(H.p)
@@ -20983,6 +21009,9 @@ function rm(e, { noter: t = () => {} } = {}) {
     else if (Oe?.type === "sauter") {
       const ye = pM(dM(Oe), { pa: Q, pb: ne, av: he, gauche: Ee, uB: Pe, dB: le }, n);
       ((o.action = ye.action), (o.dest = null), ye.introuvable && t(Y.nom + " : " + ye.introuvable + "."));
+    } else if (Oe?.type === "mouvement") {
+      const ye = gesteSuite(Oe);
+      ye.length && ((o.action = { type: "mouvement", suite: ye }), (o.dest = null));
     } else if (Oe?.type === "ramasser") {
       const ye = oe(Q),
         Le = ye.find((ee) => ee.o.type === Oe.objet) || ye[0];
@@ -21035,6 +21064,7 @@ function rm(e, { noter: t = () => {} } = {}) {
       if (!(vi[Y.nom] || []).includes(B.tech.element)) return `${Y.nom} ne maîtrise pas l'élément ${Xi[B.tech.element].label.toLowerCase()}`;
       if ($a(B.tech.forme, 1, Y.stats) > Y.mana) return `${Y.nom} n'a plus assez de mana (${Math.round(Y.mana)} %)`;
     }
+    if (B.type === "mouvement") return gesteImpossible(B.suite, Y);
     return B.type === "projeter" && !Y.m.tenu?.autre
       ? `${Y.nom} ne tient personne`
       : B.type === "lancerObjet" && !Y.m.tenu?.objet
@@ -21063,6 +21093,7 @@ function rm(e, { noter: t = () => {} } = {}) {
           projeter: () => "projette l'adversaire",
           garde: () => (B.zone === "parade" ? "guette le coup pour le parer" : "se met en garde"),
           lacher: () => "lâche prise",
+          mouvement: () => B.suite.map(gesteRaconte).join(", puis "),
         }[B.type]?.();
     return [o.dest && (o.allure === "course" ? "court" : "se déplace"), H, o.paroles && "parle"].filter(Boolean).join(", ") || "rien de jouable";
   }
@@ -21073,6 +21104,9 @@ function rm(e, { noter: t = () => {} } = {}) {
         outils: e.retour.outilsPour(H.nom),
         adversaire: a().nom,
         maitrise: vi[H.nom] || [],
+        sabre: !!H.m.sabre,
+        mural: !!H.m.mural,
+        creations: e.creations?.() ?? null,
       });
     if (s() !== H || !e.fige) return !1;
     const ne = [K.action, ...(K.etapes || []).map((se) => se.action)].filter(
@@ -21575,6 +21609,8 @@ function kM(e, t) {
     return r({ rien: !0, ecarts: ["abandonner : c'est un bouton, « Abandonner »"] });
   if (/\b(?:parl\w*|murmur\w*|chuchot\w*|repond\w*|expliqu\w*|discut\w*|insult\w*|remerci\w*|felicit\w*)\b/.test(e) && !$i.test(e) && !Yf.test(e))
     return r({ attendre: !0 });
+  const gd = gesteDit(e, t);
+  if (gd) return r(gd);
   if (
     /\bme (?:releve|redresse|remets debout|repose|concentre|calme)\b|\b(?:recuper\w*|repren\w*|retrouv\w*) (?:mon|son|le) (?:souffle|calme|energie|equilibre)\b|\b(?:concentr\w*|rassembl\w*|accumul\w*) (?:mon|son|de l'|toute mon) ?(?:energie|mana|esprit)\b|\bmedit\w*/.test(
       e,
@@ -22092,7 +22128,7 @@ var CA = (e) =>
       ? [...e.matchAll(/gauche|droite/g)].map((t) => "une " + t[0]).join(", ")
       : e,
   jM = "un coup donné en plein saut : il saute, et pourra frapper une fois retombé";
-function pm(e, { tient: t = !1, objet: n = !1, grimoire: r = [], adversaire: i = "l'adversaire", maitrise: s = null } = {}) {
+function pm(e, { tient: t = !1, objet: n = !1, grimoire: r = [], adversaire: i = "l'adversaire", maitrise: s = null, sabre: sabreCtx = !1, mural: muralCtx = !1, creations: creationsCtx = null } = {}) {
   const a = [...e.matchAll(/\*([^*]+)\*/g)].map((w) => w[1].trim()),
     o =
       (e
@@ -22104,7 +22140,7 @@ function pm(e, { tient: t = !1, objet: n = !1, grimoire: r = [], adversaire: i =
         .match(/^\s*[-–—]\s*(.+)$/m) || [])[1]?.trim() || null,
     l = LA(CA($f(a.length ? a.join(" puis ") : e.replace(/^\s*[-–—]\s*.+$/gm, " ")))),
     u = PA(l),
-    f = { tient: t, objet: n, grimoire: r, maitrise: s },
+    f = { tient: t, objet: n, grimoire: r, maitrise: s, sabre: sabreCtx, mural: muralCtx, creations: creationsCtx },
     p = [];
   let d = null,
     c = null;
@@ -22332,6 +22368,11 @@ function pm(e, { tient: t = !1, objet: n = !1, grimoire: r = [], adversaire: i =
         return;
       }
       if (I) {
+        const lie = gestesLies(P, I);
+        if (lie) {
+          (lie === "passe" || (g.pop(), A({ action: lie })), w.puis && A(w.puis));
+          return;
+        }
         if (
           (P?.rue && ["frappe", "saisie"].includes(I.type) && (g.pop(), (I.course = !0)),
           P?.action?.type === "sauter" && P.action.vers === "haut" && ["frappe", "saisie"].includes(I.type) && (P.action.vers = "adversaire"),
@@ -22366,6 +22407,8 @@ function pm(e, { tient: t = !1, objet: n = !1, grimoire: r = [], adversaire: i =
             ...(w.vague ? { vague: !0 } : {}),
             action: T % 2 && x[I.membre] ? { ...I, membre: x[I.membre], course: void 0 } : T ? { ...I, course: void 0 } : I,
           });
+        if (I.type === "mouvement" && P?.deplacement && !P.action && D(P.deplacement) && Jr(I.suite[0].id)?.portee && g.length > 1) g.splice(g.length - 2, 1);
+        w.puis && A(w.puis);
         return;
       }
       if (w.deplacement) {
@@ -22510,6 +22553,7 @@ function UA(e, t = "l'adversaire") {
             (a.lieu ? "contre " + Bu[a.lieu] : ({ derriere: "par-derrière" }[a.direction] ?? fm[a.direction] ?? "devant lui")),
           garde: () => (a.zone === "parade" ? "guette le coup pour le dévier" : "se met en garde " + (a.zone === "torse" ? "basse" : "haute")),
           lacher: () => "lâche prise",
+          mouvement: () => a.suite.map(gesteRaconte).join(", puis "),
           ramasser: () => (o ? "court ramasser " : "ramasse ") + Bu[a.objet],
           lancer: () => "lance l'objet " + (a.cible ? Jf(a.cible) : (fm[a.direction] ?? "devant lui")),
           frapper_sol: () => "frappe le sol",
@@ -22574,6 +22618,7 @@ Traduis l'intention en UN plan que le moteur sait jouer, avec SEULEMENT ce vocab
   - lancer : seulement s'il TIENT un objet ; "cible" (partie de l'adversaire, comme pour frappe) OU "direction" ("devant" | "gauche" | "droite" | "derriere") avec "distance" en mètres.
   - frapper_sol : frappe le sol du poing et soulève un nuage de poussière (écran, aveuglement).
   - pouvoir : le personnage sculpte un élément qu'il MAÎTRISE (voir la situation). "element" ("feu" | "eau" | "terre" | "vent" | "foudre"), "forme" ("projectile" : une boule, une lame, une lance qui part vers la cible | "mur" : une paroi qui surgit entre eux ou à un endroit | "souffle" : un cône qui balaie et repousse | "pics" : des pointes qui jaillissent du sol sous la cible | "eclair" : un trait instantané), "puissance" de 1 à 5 selon l'ampleur décrite, "cible" (partie de l'adversaire) OU "direction" ("devant" | "gauche" | "droite" | "derriere" ; "derriere_lui" = dans le dos de l'adversaire) + "distance", et "nom" si le joueur nomme sa technique ou cite une technique de son grimoire (reprends alors ses réglages).
+  - mouvement : un geste de la bibliothèque, "geste" : ${gesteVocabulaire()}. "zone" ("tete" | "torse" | "ventre") ou "cote" ("g" | "d") si le joueur les dit. À utiliser pour le sabre (s'il en a un), les acrobaties, l'énergie qui tient les appuis (marcher sur l'eau, monter aux murs) et le dash qu'on ne voit pas.
 - pose : null ou "repos" | "garde" | "accroupi" | "brasleves" (seulement si aucune action ne la donne déjà).
 - paroles : le texte dit à voix haute, ou null.
 - comprehension : une phrase courte, au présent, qui résume ce que le personnage va faire.
@@ -22805,7 +22850,7 @@ async function kA({ ancien: e = !0 } = {}) {
   let t = null,
     n = !1;
   const r = (i, s, a, o, l) =>
-    e ? zA(i, s, a, o) : pm(i, { tient: s, objet: a, grimoire: o || [], adversaire: l.adversaire, maitrise: l.maitrise });
+    e ? zA(i, s, a, o) : pm(i, { tient: s, objet: a, grimoire: o || [], adversaire: l.adversaire, maitrise: l.maitrise, sabre: l.sabre, mural: l.mural, creations: l.creations });
   try {
     t = await window.claude?.use?.("sample");
   } catch {
