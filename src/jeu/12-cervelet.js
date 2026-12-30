@@ -307,7 +307,10 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
     for (let i = 1; i < avance.length; i++) {
       const [f, g] = avance[i],
         L = Math.hypot(f, g);
-      if (L < 0.05) continue;
+      if (L < 0.05 || etapes[i - 1].passe) {
+        ici = [ici[0] + av[0] * f + ga[0] * g, ici[1], ici[2] + av[1] * f + ga[1] * g];
+        continue;
+      }
       const w = [(av[0] * f + ga[0] * g) / L, (av[1] * f + ga[1] * g) / L],
         ok = cvLibre(monde, ici, w, L);
       ok < L && (avance[i] = [(f * ok) / L, (g * ok) / L]);

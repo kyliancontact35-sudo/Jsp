@@ -15753,6 +15753,15 @@ function kE(e, t, n = () => {}) {
         R.t > 1 && z("manquee", " n'est pas en état de bondir.");
         return;
       }
+      const dep = cvDeplacement(R, w, { bond: R.point ? Kh(e, P, R.point, w).montee : 4.4, appui: R.appui });
+      if (dep) {
+        const x = R.point ? Math.hypot(R.point[0] - P[0], R.point[1] - P[1]) : 0;
+        (n(w, R.type === "sauter" ? 6 + Math.min(4, x) * 1.5 : R.dash ? 4 + 1.5 * Math.min(4, R.distance ?? 4) : 0),
+          (R.clip = w.guider(dep, { adv: R.adv, vite: Math.max(0.75, w.vitesse || 1) })),
+          (R.phase = "vol"),
+          (R.t = 0));
+        return;
+      }
       if (R.type === "esquiver") {
         if (R.direction === "bas" && w.gestes && !w.pretAFrapper() && R.t < 0.7) return;
         if (R.direction === "bas") {
@@ -15858,6 +15867,12 @@ function kE(e, t, n = () => {}) {
       w.mouv?.plan ? ((R.phase = "vol"), (R.t = 0), n(w, R.prix)) : !w.marche && R.t > 0.1 && z("manquee", " n'arrive pas à prendre son élan.");
       return;
     }
+    if (R.clip) {
+      const g = R.clip;
+      if (!g.fini && w.guide === g) return;
+      (R.clip = null), g.raison === "fini" || g.raison === "enchaine" ? z("terminee", R.type === "esquiver" ? null : " saute et retombe sur ses pieds.") : z("manquee", " est arrêté dans son élan.");
+      return;
+    }
     if (R.phase !== "vol") {
       if (!R.idM) {
         z("manquee", " n'a plus la force de bondir.");
@@ -15926,6 +15941,10 @@ function kE(e, t, n = () => {}) {
     (Bf(w, mi.main_d, O(-0.1, 0.27)), Bf(w, mi.main_g, O(0.1, 0.32)));
   }
   function A(w, R, I, _) {
+    if (R.clip) {
+      (w.guide === R.clip && w.lacherGuide(_ === "remplacee" ? "enchaine" : "arrete"), l(w, _));
+      return;
+    }
     if (R.type === "mouvement") {
       (R.E && a.quitter(R.E, _), l(w, _));
       return;
@@ -15984,7 +16003,13 @@ function kE(e, t, n = () => {}) {
         (_.phase !== "debut" && t(_.nomM + " perd l'équilibre : son action s'arrête."), A(I, _, !0, "desequilibre"));
         continue;
       }
-      const P = _.style && I.gestes ? P5(mi[_.membre], _.style) : mi[_.membre],
+      if (_.clip && _.type === "frappe") {
+        const fin = cvMenerCoup(_, I, w);
+        fin && ((_.fini = !0), l(I, fin));
+        continue;
+      }
+      const P0 = _.style && I.gestes ? P5(mi[_.membre], _.style) : mi[_.membre],
+        P = P0 && I.guider && I.gestes && _.type === "frappe" ? { ...P0, ...cvAllonge(_, I) } : P0,
         z = I.gestes ? Il[_.style] : null;
       if (I.gestes && _.type === "frappe" && I.frein?.surpris && !(_.phase === "frapper" && !_.membre.startsWith("pied")) && _.phase !== "retour") {
         if (((_.t -= w), (_.attendu = (_.attendu ?? 0) + w), _.phase !== "debut" && _.phase !== "approche")) {
@@ -16040,6 +16065,7 @@ function kE(e, t, n = () => {}) {
               W > zf.de &&
               W < zf.a &&
               (V[0] * q[0] + V[2] * q[2]) / (Math.hypot(V[0], V[2]) || 1) > 0.85 &&
+              !I.guider &&
               I.pretADasher?.([q[0], q[2]]) &&
               I.dasher({ dir: [q[0], q[2]], distance: Math.max(1, Math.min(zf.max, W - (_.membre?.startsWith("pied") ? 0.1 : zf.garde))) })
             ) {
@@ -16078,6 +16104,10 @@ function kE(e, t, n = () => {}) {
         if (_.phase === "approche") {
           ((!I.marche && !I.suite && _.t > 0.2) || (!I.pretAFrapper && O <= P.portee - 0.02) || _.t > (I.pretAFrapper ? 20 : 6)) &&
             (I.arreter(), (_.phase = "armer"), (_.t = 0));
+          continue;
+        }
+        if (_.phase === "armer" && _.type === "frappe" && I.guider && I.gestes) {
+          cvMenerCoup(_, I, w);
           continue;
         }
         if (_.phase === "armer") {
@@ -16640,6 +16670,8 @@ function qE(e, t, n) {
           continue;
         }
         o.set(E, g.t);
+        const kG = S.perso?.m.guide ? cvPartDuCoup(S.perso.m.guide, S.perso.m.os[S.i].nom, C.perso.nom, C.perso.m.os[C.i].nom) : 1;
+        kG < 1 && ((g.impulsion *= kG), g.energie !== undefined && (g.energie *= kG));
         const A = S.perso ? S.perso.m.anatomie.segment(S.i).label + " de " + S.perso.nom : S.nom,
           D = u(C.perso, C.i, g.impulsion, S.perso, A, g.point, void 0, h.id, g.masses ? g : null);
         r.noter(h, "blessures", D ? "blessure " + D.id : "sans dégâts");
@@ -19507,6 +19539,8 @@ function Vw(e, t, { actif: n = !1, vigilance: r, actions: i, pouvoirs: s, delai:
           Y =
             R.type === "saisie"
               ? 0.35
+              : R.clip
+              ? Math.max(0, R.tCoup - R.clip.t)
               : R.phase === "frapper"
                 ? Math.max(0, 0.14 - R.t)
                 : te
