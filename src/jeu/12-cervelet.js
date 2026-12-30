@@ -656,6 +656,7 @@ function cvEquiper(m) {
     const g = G;
     G = null;
     m.guide = null;
+    m.voile = false;
     g.fantome && couche(oa);
     m.dernierGeste = raison;
     (raison !== "fini" || !g.partition.repere || !g.partition.reste) && (m.mural = null);
@@ -763,7 +764,14 @@ function cvEquiper(m) {
         const e = P.etapes[j];
         e.fantome && !g.fantome ? ((g.fantome = true), couche(FANTOME)) : !e.fantome && g.fantome && ((g.fantome = false), couche(oa));
         e.acte && CV_ACTES[e.acte]?.(m, monde, g);
-        dire("geste.etape", { id: g.id, k: j, nom: e.nom, ...(e.effet ? { effet: e.effet, vers: im.s[0].p.slice() } : {}) });
+        dire("geste.etape", { id: g.id, k: j, nom: e.nom });
+        if (e.effet) {
+          const de = cvImage(P, Math.max(0, e.fin - e.d)).s[0].p,
+            a = cvImage(P, e.fin).s[0].p;
+          m.voile = e.effet === "disparait";
+          ev.publier("effet", { source: { genre: "perso", nom: m.nom }, donnees: { genre: e.effet, qui: m.nom, point: de.slice(), vers: a.slice(), force: 1 } });
+          e.effet !== "aura" && ev.publier("effet", { donnees: { genre: "poussiere", point: [de[0], m.K.sol(de[0], de[2]) + 0.05, de[2]], force: 1.6 } });
+        }
         e.fait && !g.faits.has(j) && (g.faits.add(j), e.fait(m, monde));
       }
       g.vus = im.e;

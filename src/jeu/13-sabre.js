@@ -84,6 +84,8 @@ function equiperTranche(monde, persos, blesser) {
     }
   };
 }
+// Ce qui se voit de l'extérieur, pour l'image, l'enregistrement et l'essai
+var signesDe = (p) => ({ lame: p.m.sabre ? +(p.m.sabre.etat === "main") : null, voile: !!p.m.voile, flux: p.m.concentre ? (p.m.mural ? "mur" : p.m.surEau ? "eau" : "corps") : null });
 // Les bras au repos quand il tient son sabre : pointe vers l'adversaire, main basse
 function brasSabre(os, pose) {
   let z = pose.map((q, k) => (k ? q.slice() : [0, 0, 0, 1]));

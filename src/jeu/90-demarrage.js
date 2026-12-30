@@ -89,7 +89,7 @@ var Wc = null;
   (Ke.labo = yU(Ke, {
     ouvrir(e) {
       Ke.vue.changerArene(Du("entrainement"));
-      const t = jo(fl, { arene: "entrainement", noms: e, graine: 2026, noter: Ke.noter, parler: Xc.parler });
+      const t = jo(fl, { arene: "entrainement", noms: e, graine: 2026, regles: { energie: true }, noter: Ke.noter, parler: Xc.parler });
       ((Wc = t), (Ke.auto = null), zp(t, e, null, !0), t.continuer(), Ke.majEtat());
     },
     revoir: (e) => {

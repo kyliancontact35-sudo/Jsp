@@ -19148,6 +19148,7 @@ function Tw(e, t, { tousLes: n = 2, minutes: r = 6, aspect: i = null, mines: s =
       aspect: i?.() ?? null,
       mines: s?.() ?? null,
       mains: t.map((E) => (E.m.mains ? [E.m.mains.g.config, E.m.mains.d.config] : null)),
+      signes: t.map(signesDe),
     }),
       o.length > a && o.shift());
   }
@@ -19159,6 +19160,7 @@ function Tw(e, t, { tousLes: n = 2, minutes: r = 6, aspect: i = null, mines: s =
         point: m.donnees.point,
         force: m.type === "blessure" ? m.donnees.impulsion : m.donnees.force,
         element: m.donnees.element,
+        ...(m.donnees.qui ? { qui: m.donnees.qui, vers: m.donnees.vers } : {}),
       });
     for (; l.length && o.length && l[0].t < o[0].t;) l.shift();
     f && e.nPas % n === 0 && d();

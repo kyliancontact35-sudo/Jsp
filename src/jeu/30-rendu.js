@@ -2959,11 +2959,7 @@ function jD() {
     );
   (e.rigide(new _i(0.036, 10, 8).scale(1, 1.1, 1).translate(0, 1.765, -0.118), "tete", a),
     e.rigide(new Qo(0.03, 0.011, 6, 14).rotateX(1.1).translate(0, 1.776, -0.142), "tete", r));
-  const f = (d) => d.rotateX(1.95).translate(0.2, 1.045, -0.02);
-  (e.rigide(f(new fo(0.018, 0.68, 3, 8).scale(0.72, 1, 1.15).translate(0, -0.36, 0)), "bassin", "#1f1c24"),
-    e.rigide(f(new Zo(0.042, 0.042, 0.012, 14).translate(0, 0.012, 0)), "bassin", s),
-    e.rigide(f(new fo(0.016, 0.21, 3, 8).translate(0, 0.135, 0)), "bassin", "#e8e0d0"));
-  for (let d = 0; d < 5; d++) e.rigide(f(new Qo(0.0165, 0.004, 4, 8).rotateX(Math.PI / 2).translate(0, 0.05 + d * 0.042, 0)), "bassin", "#3c2a30");
+  fourreauDe(e, "#1f1c24", s);
   const p = [
     E1({
       y0: 1.045,
@@ -2988,6 +2984,7 @@ function jD() {
     );
   return {
     peau: t,
+    arme: true,
     corps: e.finir(),
     visage: _1({ iris: ["#c9772a", "#7a3d17"], sourcils: "#b9b4b2", ferme: 0.8 }),
     etoffes: p,
@@ -3608,6 +3605,8 @@ function nx(e, t) {
       (b.objet.castShadow = !0),
       (b.objet.frustumCulled = !1),
       i.add(b.objet));
+  const arme = n.arme ? creerSabre(i) : null;
+  let tire = !1;
   const o = ZD(i, n.peau, Oc),
     l = (b) => r.os3d[Be["main_" + b]].matrixWorld,
     u = (b) => dh.setFromMatrixPosition(r.os3d[b].matrixWorld).toArray(),
@@ -3640,8 +3639,11 @@ function nx(e, t) {
     get formes() {
       return c;
     },
+    degainer: (b) => {
+      tire = b;
+    },
     placer(b) {
-      (r.poser(b), p && (c = p.map(([M, y]) => [d(M), d(y), M[4], y[4]])));
+      (r.poser(b), arme?.placer(r.os3d, tire), p && (c = p.map(([M, y]) => [d(M), d(y), M[4], y[4]])));
     },
     poser(b, M, y, m = null, S = null) {
       if (
@@ -5446,7 +5448,8 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
     b,
     M,
     y,
-    m;
+    m,
+    signes;
   function S($) {
     if (d) {
       for (const Ie of c.habits) Ie.vider();
@@ -5465,6 +5468,7 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
       (b = UN(d, a, n.hauteurSol)),
       (M = GN(d, a)),
       (y = qN(d, c, b)),
+      (signes = creerSignes(d, a, $, c.personnages)),
       (m = XN(d, be)));
   }
   S(t);
@@ -5528,6 +5532,9 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
       ((we.visible = !Qe?.perdu || Qe.actuel), Qe && !Qe.actuel && (we.position.set(...Qe.p), we.quaternion.set(...Qe.r)));
     }
     for (const ue of ["poussiere", "impact"]) for (const we of je(ue)) b.montrer(we.donnees);
+    for (const ue of ["disparait", "reapparait", "elan", "traits", "aura"]) for (const we of je(ue)) signes.signe(we.donnees);
+    const etats = T.persos.map(signesDe);
+    c.habits.forEach((ue, we) => ue.degainer(etats[we].lame === 1));
     const nt = I(),
       xe = We && nt ? { ...nt, sorts: nt.sorts.filter((ue) => We.montre(Je, ue)) } : nt;
     ((z = null),
@@ -5552,7 +5559,8 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
     const Ye = 1 - T.regard,
       ce = T.vigilance?.dernier(T.regard);
     ((W = !V()),
-      c.habits.forEach((ue, we) => ue.montrer(!c.formesVisibles() && !(W && we === Ye))),
+      c.habits.forEach((ue, we) => ue.montrer(!c.formesVisibles() && !(W && we === Ye) && !etats[we].voile)),
+      signes.animer(be || $ * R, etats.map((ue, we) => (W && we === Ye ? null : ue)), { eau: T.monde.eau }),
       h.cacherPieds(W ? Ye : -1),
       m.montrer(W && ce ? Ye : -1, ce?.parties));
     const _e = [Ie, Ge];
@@ -5562,8 +5570,11 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
     (W && ((W = !1), m.montrer(-1), c.habits.forEach((nt) => nt.montrer(!c.formesVisibles()))), (Q = !0), h.cacherAnneaux());
     for (const nt of c.decor.values()) nt.visible = !0;
     y.placer($, be, We);
+    const etats = be.signes ?? [];
+    c.habits.forEach((nt, xe) => (nt.degainer(etats[xe]?.lame === 1), nt.montrer(!c.formesVisibles() && !etats[xe]?.voile)));
+    for (const nt of Ie) nt.qui && signes.signe(nt);
     for (const nt of Ie) nt.genre === "eclat" ? (M.montrer(nt.point, nt.force), nt.force > 5 && A.secouer((nt.force - 3) / 16)) : b.montrer(nt);
-    z !== null && Math.abs(We - z) > 0.3 && b.vider();
+    z !== null && Math.abs(We - z) > 0.3 && (b.vider(), signes.vider());
     const Je = z === null ? 0 : Math.max(0, We - z);
     z = We;
     const ze = be.aspect && {
@@ -5571,6 +5582,7 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
       sorts: be.aspect.sorts.map((nt) => (nt.type === "projectile" ? { ...nt, pos: nt.pos.map((xe, Ye) => xe + nt.vel[Ye] * (We - be.t)) } : nt)),
     };
     (b.animer(ze, (nt, xe) => c.personnages[nt][xe].position.toArray(), Je || Ge * R), b.animerEclats(Ge), M.animer(Ge));
+    signes.animer(Je || Ge * R, etats, { eau: T.monde.eau });
     const je = (nt) => c.personnages[nt][0].position.toArray();
     (c.habiller(Ge, n.hauteurSol, be.mains, n.solides),
       be.mines && ((P = be.mines), c.habits.forEach((nt, xe) => nt.exprimer(P[xe]))),
