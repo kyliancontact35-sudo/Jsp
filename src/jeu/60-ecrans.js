@@ -3437,13 +3437,24 @@ function _F(e, { moteur: t, installer: n }) {
       L = (w) => String(w).padStart(2, "0");
     return `combat-${e.noms.join("-")}-${v.getFullYear()}-${L(v.getMonth() + 1)}-${L(v.getDate())}-${L(v.getHours())}h${L(v.getMinutes())}.json`;
   };
-  function a() {
+  async function a() {
     if (!e.duel) return;
     const v = Eh(e.duel, { recit: e.recit.lignes }),
-      L = document.createElement("a"),
+      nom = s();
+    // dans une page hébergée, c'est elle qui remet le fichier
+    if (self.claude?.use)
+      try {
+        const fichiers = await self.claude.use("downloads");
+        if (!fichiers) return void r("Ici, le combat ne peut pas être enregistré : ouvre le jeu depuis son fichier.");
+        await fichiers.save({ filename: nom, data: new Blob([JSON.stringify(v)], { type: "application/json" }) });
+        return void r("Combat enregistré : " + nom + ".");
+      } catch {
+        return void r("Le combat n'a pas été enregistré.");
+      }
+    const L = document.createElement("a"),
       w = URL.createObjectURL(new Blob([JSON.stringify(v)], { type: "application/json" }));
     ((L.href = w),
-      (L.download = s()),
+      (L.download = nom),
       document.body.append(L),
       L.click(),
       L.remove(),
