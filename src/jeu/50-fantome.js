@@ -131,8 +131,12 @@ function* EO(e, { intention: t, duree: n = _O, souvenir: r = null }, i) {
         c.push({ t: T, genre: "choc", point: [...k.point], avec: te, partie: j.partie ?? null, membre: _(oe.partie), vitesse: k.vitesse });
     }
   }
+  // quand il tient son sabre en main, à chaque changement
+  const lames = [];
   function z() {
-    const T = new Float32Array(Lp);
+    const T = new Float32Array(Lp),
+      tient = u.sabre?.etat === "main";
+    tient !== (lames.at(-1)?.[1] ?? false) && lames.push([s.temps - p, tient]);
     (u.lire().forEach((O, N) => {
       (T.set(O.p, N * 7), T.set(O.r, N * 7 + 3));
     }),
@@ -177,6 +181,7 @@ function* EO(e, { intention: t, duree: n = _O, souvenir: r = null }, i) {
     phases: h.filter((T) => T.fin - T.debut > 0.02),
     contacts: c,
     projectiles: g,
+    lames,
     distance: D,
     sommet: L,
     envol: w,

@@ -176,6 +176,22 @@ function creerSabre(groupe) {
     },
   };
 }
+// la lame du double bleu
+function lameFantome(scene) {
+  const { lame, monte } = geoSabre(),
+    clair = new Gn({ color: "#cfeaff", transparent: true, opacity: 0.85, depthWrite: false, side: rr }),
+    bleu = new Gn({ color: "#3f86ff", transparent: true, opacity: 0.6, depthWrite: false }),
+    enMain = repereSabre([0, -0.02, 0], SABRE.axe, SABRE.fil),
+    tout = [new Zt(lame, clair), new Zt(monte, bleu)],
+    M = new dn();
+  for (const o of tout) ((o.matrixAutoUpdate = false), (o.frustumCulled = false), (o.visible = false), (o.renderOrder = 6), scene.add(o));
+  return {
+    poser(main) {
+      if (main) M.compose(new Ne(...main.p), new Cr(...main.r), new Ne(1, 1, 1)).multiply(enMain);
+      for (const o of tout) ((o.visible = !!main), main && (o.matrix.copy(M), (o.matrixWorldNeedsUpdate = true)));
+    },
+  };
+}
 // le fourreau, cousu à la ceinture
 function fourreauDe(e, laque = "#1f1c24", or = "#d9a441") {
   const F = SABRE.fourreau,

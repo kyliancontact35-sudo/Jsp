@@ -4150,7 +4150,8 @@ function fN(e, t, n) {
   const r = Pp(e, t),
     i = Array.from({ length: ax }, () => Pp(e, t, 0.5)),
     s = sx(e, n),
-    a = new br();
+    a = new br(),
+    lameBleue = lameFantome(e);
   ((a.visible = !1), e.add(a));
   const o = new Gn({ color: "#9adcff", transparent: !0, opacity: 0.9, depthWrite: !1 }),
     l = new Gn({ color: "#e4f6ff", transparent: !0, opacity: 0.95, depthWrite: !1 }),
@@ -4241,15 +4242,15 @@ function fN(e, t, n) {
         P = C1(S.images[Math.min(L, R + 1)]),
         z = new Cr(),
         x = new Cr();
-      (r.poser(
-        _.map((T, O) => ({
-          p: T.p.map((N, q) => N + (P[O].p[q] - N) * I),
-          r: z
-            .set(...T.r)
-            .slerp(x.set(...P[O].r), I)
-            .toArray(),
-        })),
-      ),
+      const corps = _.map((T, O) => ({
+        p: T.p.map((N, q) => N + (P[O].p[q] - N) * I),
+        r: z
+          .set(...T.r)
+          .slerp(x.set(...P[O].r), I)
+          .toArray(),
+      }));
+      (r.poser(corps),
+        lameBleue.poser(v && C >= 0 && S.bilan.lames?.findLast(([T]) => T <= E)?.[1] ? corps[Be.main_d] : null),
         r.montrer(C),
         (a.visible = v),
         i.forEach((T, O) => T.montrer(v && O < c.length ? C : -1)));
@@ -4259,7 +4260,7 @@ function fN(e, t, n) {
     },
     cacher() {
       if (h !== -2) {
-        ((h = -2), (g = null), (c = []), r.montrer(-1), i.forEach((S) => S.montrer(-1)), (a.visible = !1));
+        ((h = -2), (g = null), (c = []), lameBleue.poser(null), r.montrer(-1), i.forEach((S) => S.montrer(-1)), (a.visible = !1));
         for (const S of p) S.visible = !1;
         (s.tracer(null), b());
       }
