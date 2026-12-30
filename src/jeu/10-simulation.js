@@ -9168,21 +9168,23 @@ function v5(e) {
     t)
   );
 }
+var FANTOME = 2;
 function g5(e, { graine: t = null } = {}) {
   const n = new e.JoltSettings(),
-    r = new e.ObjectLayerPairFilterTable(2);
-  (r.EnableCollision(Cl, oa), r.EnableCollision(oa, oa));
-  const i = new e.BroadPhaseLayerInterfaceTable(2, 2);
+    r = new e.ObjectLayerPairFilterTable(3);
+  (r.EnableCollision(Cl, oa), r.EnableCollision(oa, oa), r.EnableCollision(Cl, FANTOME));
+  const i = new e.BroadPhaseLayerInterfaceTable(3, 2);
   for (const [_, P] of [
     [Cl, 0],
     [oa, 1],
+    [FANTOME, 1],
   ]) {
     const z = new e.BroadPhaseLayer(P);
     (i.MapObjectToBroadPhaseLayer(_, z), e.destroy(z));
   }
   ((n.mObjectLayerPairFilter = r),
     (n.mBroadPhaseLayerInterface = i),
-    (n.mObjectVsBroadPhaseLayerFilter = new e.ObjectVsBroadPhaseLayerFilterTable(i, 2, r, 2)));
+    (n.mObjectVsBroadPhaseLayerFilter = new e.ObjectVsBroadPhaseLayerFilterTable(i, 2, r, 3)));
   const s = new e.JoltInterface(n);
   e.destroy(n);
   const a = s.GetPhysicsSystem(),
@@ -11051,7 +11053,7 @@ function b5(e, { x: t = 0, z: n = 0, cap: r = 0, groupe: i = 1, nom: s = null, n
     }),
     e.mannequins.push(v),
     (v.nom = s || "mannequin " + i),
-    f && ((v.os = u), cvEquiper(v)),
+    f && ((v.os = u), (v.sabre = aUnSabre(s) ? { etat: "fourreau", deux: false } : null), cvEquiper(v)),
     (v.entite = e.entites.ajouter({
       genre: "mannequin",
       nom: v.nom,
@@ -15305,8 +15307,14 @@ function DE(e) {
     const L = v.suite[v.k];
     if (!L) return !1;
     const w = Jr(L.id),
-      R = v.posture ?? Mu(v.m, e),
+      R = v.m.mural ? "debout" : (v.posture ?? Mu(v.m, e)),
       I = w.de ?? ["debout"];
+    if (v.m.mural && !w.mural) {
+      // il quitte la paroi avant tout autre geste
+      v.m.guide?.id !== "descendre" && descendreDuMur(v.m);
+      return "attend";
+    }
+    if (v.m.guide?.id === "descendre") return "attend";
     if (
       !v.m.pose_tenue &&
       ["chute", "releve", "air", "dos", "ventre", "cote", "genoux", "assis_sol"].includes(R) &&
@@ -15960,6 +15968,10 @@ function kE(e, t, n = () => {}) {
         x && l(I, x.fin);
         continue;
       }
+      if (I.mural || I.guide?.id === "descendre") {
+        (I.mural && descendreDuMur(I), (_.t -= w));
+        continue;
+      }
       if (_.phase === "debut" && I.debout === !1 && I.equilibre && _.t < 9) {
         (a.seLever(I), (_.releve = 0));
         continue;
@@ -16467,6 +16479,7 @@ function qE(e, t, n) {
     i = r.lecteur("choc");
   for (const c of t)
     ((c.stats = Hl[c.nom]),
+      (c.m.perso = c),
       (c.zones = Object.fromEntries(Object.keys(ls).map((h) => [h, 0]))),
       (c.etourdi = 0),
       (c.souffle = 0),
@@ -20279,6 +20292,8 @@ function jo(e, { arene: t = wM, noms: n = Hf, graine: r, regles: i = null, noter
   });
   const d = qE(o, u, s);
   if (i?.energie && ms.nouveau) for (const H of u) lA(H, { dire: s });
+  equiperEnergie(o, u, s);
+  equiperTranche(o, u, d.blesser);
   const c = kE(o, s, (H, K) =>
       d.depenser(
         u.find((ne) => ne.m === H),

@@ -212,14 +212,13 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
         h = U.tourner(etat[0].r, [0, 1, 0]);
       return Math.abs(f[1]) < 0.8 ? Math.atan2(f[0], f[2]) : Math.atan2(-h[0] * Math.sign(f[1]), -h[2] * Math.sign(f[1]));
     })(),
-    redresse = U.mul(U.inv(U.axeAngle([0, 1, 0], cap0)), etat[0].r),
+    salto0 = partition.salto0 ?? 0,
+    redresse = U.mul(U.inv(U.mul(U.axeAngle([0, 1, 0], cap0), U.axeAngle([1, 0, 0], salto0 * cvRad))), etat[0].r),
     tenue = m.tenueRepos ?? { loc: m.pose.map((q, i) => (i ? q.slice() : [0, 0, 0, 1])), penche: [0, 0, 0, 1] },
     etapes = partition.etapes.map((e) => ({ ...e }));
   if (!enchaine && partition.retour !== false)
     etapes.push({ nom: "se remettre", d: typeof partition.retour == "number" ? partition.retour : 0.38, repos: true, arret: true });
-  let dernierVol = -1;
-  etapes.forEach((e, i) => e.vol && (dernierVol = i));
-  void dernierVol;
+  const armeEnMain = !!m.sabre && !partition.sansArme && (m.sabre.etat === "main" || !!partition.versSabre);
 
   // où est l'adversaire, et faut-il lui faire face ?
   const cible = adv ? adv.lire().map(versRepere) : null,
@@ -232,13 +231,13 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
   // les poses clés
   const T = [0],
     loc = [loc0],
-    tr = { tourne: [0], salto: [0], roue: [0], vrille: [0] },
+    tr = { tourne: [0], salto: [salto0], roue: [0], vrille: [0] },
     arrets = [true],
     avance = [[0, 0]],
     base = loc0.slice();
   let t = 0,
     pose = base.map((q) => q.slice()),
-    cumul = { tourne: 0, salto: 0, roue: 0, vrille: 0 };
+    cumul = { tourne: 0, salto: salto0, roue: 0, vrille: 0 };
   const distanceCible = cible ? Math.hypot(cible[0].p[0] - etat[0].p[0], cible[0].p[2] - etat[0].p[2]) : null;
   etapes.forEach((e, i) => {
     const d = Math.max(0.03, (e.d ?? 0.25) / (e.vol ? Math.sqrt(vite) : vite));
@@ -248,6 +247,10 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
     T.push(t);
     if (e.repos) {
       pose = pose.map((q, k) => (k ? tenue.loc[k].slice() : q));
+      if (partition.sansArme || armeEnMain) {
+        const b = armeEnMain && !partition.sansArme ? brasSabre(os, pose) : hb({ bras: { g: { leve: 3, vers: 40, coude: 12 }, d: { leve: 3, vers: 40, coude: 12 } } });
+        for (const [k, q] of Object.entries(b)) pose[+k] = q;
+      }
       for (const k of ["salto", "roue"]) cumul[k] = Math.round(cumul[k] / 360) * 360;
       partition.versCap !== undefined && (cumul.tourne += cvAngle(partition.versCap - cap0 - cumul.tourne * cvRad) / cvRad);
     } else {
@@ -256,6 +259,18 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
         let r = q;
         if (ampleur !== 1 && !e.vise) r = Ii(os[+k], U.mul(tenue.loc[k], cvExp(cvFois(cvLog(U.mul(U.inv(tenue.loc[k]), q)), ampleur))));
         pose[+k] = r;
+      }
+      if (e.mains || e.lame) {
+        let z = pose.map((q, k) => (k ? q.slice() : [0, 0, 0, 1]));
+        const R0 = os[0].centre;
+        for (const c of ["g", "d"])
+          if (e.mains?.[c]) {
+            const b = hb({ bras: { [c]: { leve: 62, vers: 26, coude: 80, ...(e.coudes?.[c] ?? {}) } } });
+            for (const [k, q] of Object.entries(b)) z[+k] = q;
+            z = cvAtteindre(os, z, R0, "main_" + c, cvPlus(R0, e.mains[c]));
+          }
+        if (e.lame) z[Be.main_d] = cvOrienterLame(os, z, R0, e.lame);
+        for (const c of ["g", "d"]) if (e.mains?.[c] || (e.lame && c === "d")) for (const n of ["bras_", "avantbras_", "main_"]) pose[Be[n + c]] = z[Be[n + c]];
       }
       if (e.angles) for (const [n, w] of Object.entries(e.angles)) Be[n] && (pose[Be[n]] = Ii(os[Be[n]], cvExp(w.map((x) => x * cvRad))));
       for (const k of ["salto", "roue", "vrille", "tourne"]) e[k] !== undefined && (cumul[k] = e[k]);
@@ -271,6 +286,15 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
       a = [cvBorne(distanceCible - e.jusqua - fait, e.recule ?? -0.3, e.max ?? (e.vol ? 6 : 0.9)), a[1]];
     }
     e.vaVers && (a = [e.vaVers[0] * av[0] + e.vaVers[1] * av[1], e.vaVers[0] * ga[0] + e.vaVers[1] * ga[1]]);
+    if (i === 0 && !repere && !e.vol && e.jusqua === undefined && !e.repos && Math.abs(a[0]) + Math.abs(a[1]) < 0.05) {
+      // il arrive avec de l'élan : le premier appui le prolonge
+      const v = m.K.vitesseCentre(),
+        n = Math.hypot(v[0], v[2]);
+      if (n > 0.9) {
+        const k = Math.min(0.6, n * 0.4 * d) / n;
+        a = [(v[0] * av[0] + v[2] * av[1]) * k, (v[0] * ga[0] + v[2] * ga[1]) * k];
+      }
+    }
     avance.push(a);
   });
   const duree = t,
@@ -298,7 +322,7 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
     }),
     w0 = os.map((o, i) => (i ? U.tourner(U.inv(etat[i].r), cvMoins(vitesses[i], vitesses[o.iParent])) : [0, 0, 0])),
     solRep = repere ? () => 0 : (x, z) => m.K.sol(x, z),
-    tVise = etapes.filter((e) => e.vise).map((e) => e.fin),
+    tVise = etapes.filter((e) => e.vise || e.tranche).map((e) => e.fin),
     fTourne = cvScalaire(T, tr.tourne, arrets),
     fSalto = cvScalaire(T, tr.salto, arrets),
     fRoue = cvScalaire(T, tr.roue, arrets),
@@ -317,6 +341,8 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
     fGa = cvScalaire(T, cumulAvance.map((a) => a[1]), arrets);
 
   for (const c of ["g", "d"]) for (const e of etapes) plats[c].push(e.repos ? 1 : e.jambes?.[c] ? ((e.jambes[c].pointe ?? 0) > 16 ? 0 : 1) : plats[c].at(-1));
+  const deux0 = m.sabre?.etat === "main" && m.sabre.deux ? 1 : 0,
+    fDeux = cvScalaire(T, etapes.reduce((l, e) => (l.push(e.deux ?? (e.repos && armeEnMain ? 1 : partition.sansArme ? 0 : l.at(-1))), l), [deux0]), arrets);
   const fPlat = { g: cvScalaire(T, plats.g, arrets), d: cvScalaire(T, plats.d, arrets) };
   const passer = () => {
     const f = os.map((o, i) =>
@@ -498,7 +524,7 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
         });
         // au départ on garde la hauteur réelle, puis on se pose
         const suit = avant ? 1 : 0;
-        dx[1] = suit * (haut + (e.decolle ?? 0));
+        dx[1] = e.flotte ? 0 : suit * (haut + (e.decolle ?? 0));
         const leve = !avant ? 0 : cvBorne(dx[1], -0.05, 0.05);
         dx[1] = Math.abs(dx[1]) > 0.05 ? leve : dx[1];
         racine = cvPlus(racine, dx);
@@ -550,10 +576,10 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
       images = passer();
     }
   }
-  if (partition.deuxMains)
+  if (etapes.some((e) => e.deux !== undefined) || armeEnMain)
     for (const im of images) {
       const s = cvCorps(os, im.l, im.p),
-        k = partition.deuxMains === true ? 1 : cvBorne(partition.deuxMains(im.t / duree), 0, 1);
+        k = fDeux(im.t);
       if (k > 0.01) im.l = cvAtteindre(os, im.l, im.p, "main_g", cvPlus(s[Be.main_d].p, U.tourner(s[Be.main_d].r, SABRE.gauche)), { doux: k });
     }
   // un corps n'a pas d'à-coups : on lisse le chemin du bassin
@@ -571,7 +597,7 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
   });
   images.forEach((im) => ((im.p = im.q), delete im.q));
   const total = cumul.tourne + (Math.abs((cumul.salto / 180) % 2) < 0.5 ? cumul.vrille : -cumul.vrille);
-  return { os, images, etapes, duree, cap: capJeu + total * cvRad, repere, capJeu, partition };
+  return { sansRetour: !etapes.at(-1).repos, os, images, etapes, duree, cap: capJeu + total * cvRad, repere, capJeu, partition };
 }
 
 // ── Mener le corps le long de la trajectoire ─────────────────────────────────
@@ -588,6 +614,11 @@ function cvImage(P, t) {
   if (P.repere) s = s.map((e) => ({ p: cvPlus(P.repere.o, U.tourner(P.repere.q, e.p)), r: U.mul(P.repere.q, e.r) }));
   return { s, l, e: a.e, vol: a.vol };
 }
+// un même coup de lame peut s'étendre sur plusieurs étapes : il ne tranche qu'une fois
+function cleCoup(P, i) {
+  for (; i > 0 && P.etapes[i - 1].tranche && !P.etapes[i].encore; ) i--;
+  return i + ":";
+}
 function cvEquiper(m) {
   const { monde } = m.K,
     { bi, Jolt, v3 } = monde,
@@ -595,6 +626,9 @@ function cvEquiper(m) {
   let G = null;
   const lourd = (f) => {
       for (const c of m.corps) bi.SetGravityFactor(c.GetID(), f);
+    },
+    couche = (k) => {
+      for (const c of m.corps) bi.SetObjectLayer(c.GetID(), k);
     },
     dire = (type, donnees = {}) => ev.publier(type, { source: { genre: "perso", nom: m.nom }, donnees });
   // chaque segment reçoit la vitesse qui le mène à sa place : il garde sa masse et ses chocs
@@ -619,7 +653,15 @@ function cvEquiper(m) {
     const g = G;
     G = null;
     m.guide = null;
+    g.fantome && couche(oa);
     m.dernierGeste = raison;
+    (raison !== "fini" || !g.partition.repere || !g.partition.reste) && (m.mural = null);
+    if (raison === "fini" && (g.partition.tenue || g.partition.sansArme || (m.sabre?.etat === "main" && g.partition.retour !== false && !g.P.sansRetour))) {
+      // il garde cette tenue (sabre en main, garde...)
+      const l = g.P.images.at(-1).l;
+      for (const n of ["bras_g", "avantbras_g", "main_g", "bras_d", "avantbras_d", "main_d"]) m.pose[Be[n]] = l[Be[n]].slice();
+      m.tenueRepos = null;
+    }
     lourd(1);
     const im = m.lire(),
       f = U.tourner(im[0].r, [0, 0, 1]),
@@ -635,17 +677,21 @@ function cvEquiper(m) {
   }
   m.guider = (partition, options = {}) => {
     const suite = !!G;
+    partition.repere || (m.mural = null);
     if (G) {
       const g = G;
+      g.fantome && couche(oa);
       ((g.raison = "enchaine"), (g.fini = true), (G = null), (m.dernierGeste = "enchaine"));
       suite && dire("geste.fin", { id: g.id, raison: "enchaine" });
     }
-    m.marche && m.arreter();
-    ((m.marche = null), (m.frein = null), (m.suite = null));
+    if (!options.garderMarche) {
+      m.marche && m.arreter();
+      ((m.marche = null), (m.frein = null), (m.suite = null));
+    }
     m.gestes?.etat && m.gestes.finir(true);
     foulee.quitter();
     const P = cvPreparer(m, partition, options);
-    G = { P, t: 0, id: partition.id ?? null, fini: false, raison: null, faits: new Set(), partition, vus: -1 };
+    G = { P, t: 0, id: partition.id ?? null, fini: false, raison: null, faits: new Set(), partition, vus: -1, coupes: new Set(), lame: null };
     m.guide = G;
     lourd(0);
     const a = P.images[0].p,
@@ -658,6 +704,7 @@ function cvEquiper(m) {
   m.guide = null;
   // renvoie vrai tant que le geste tient le corps
   m.menerGuide = (dt) => {
+    if (m.mural && m.marche && (!G || G.partition.reste)) descendreDuMur(m, { garderMarche: true });
     if (!G && foulee.mener(dt)) return true;
     if (!G) {
       // on retient sa posture naturelle quand elle est calme, pour y revenir
@@ -677,8 +724,15 @@ function cvEquiper(m) {
     if (g.prix && m.energie && !m.payer?.(g.prix * dt)) return (finir("epuise"), false);
     g.t += dt;
     if (g.t >= P.duree + 1e-9) {
-      if (g.partition.reste) g.t = P.duree;
-      else return (finir("fini"), false);
+      if (g.partition.reste) {
+        // il tient la pose jusqu'à nouvel ordre
+        g.t = P.duree;
+        g.fini || ((g.fini = true), (g.raison = "fini"), (m.dernierGeste = "fini"), dire("geste.tenu", { id: g.id }));
+      } else if (g.partition.apres) {
+        g.partition.apres(m, g);
+        G && G !== g && (g.suivant = G);
+        return G ? m.menerGuide(0) : false;
+      } else return (finir("fini"), false);
     }
     const im = cvImage(P, g.t),
       ici = m.lire();
@@ -693,10 +747,19 @@ function cvEquiper(m) {
       if (g.gene > CV.ecartMax) return (finir("heurte"), false);
     }
     g.avant = im.s;
-    conduire(im.s, im.l, ici, dt, g.partition.vmax ?? 26);
+    m.mural && (m.hautMax = Math.max(m.hautMax ?? 0, im.s[0].p[1] - m.mural.p[1]));
+    dt > 0 && conduire(im.s, im.l, ici, dt, g.partition.vmax ?? 26);
+    if (m.sabre?.etat === "main") {
+      const lame = cvLame(im.s[Be.main_d]),
+        e = P.etapes[im.e];
+      e.tranche && g.lame && monde.trancher?.(m, g.lame, lame, { force: +e.tranche || 1, cle: cleCoup(P, im.e), faits: g.coupes });
+      g.lame = lame;
+    }
     if (im.e !== g.vus) {
       for (let j = g.vus + 1; j <= im.e; j++) {
         const e = P.etapes[j];
+        e.fantome && !g.fantome ? ((g.fantome = true), couche(FANTOME)) : !e.fantome && g.fantome && ((g.fantome = false), couche(oa));
+        e.acte && CV_ACTES[e.acte]?.(m, monde, g);
         dire("geste.etape", { id: g.id, k: j, nom: e.nom, ...(e.effet ? { effet: e.effet, vers: im.s[0].p.slice() } : {}) });
         e.fait && !g.faits.has(j) && (g.faits.add(j), e.fait(m, monde));
       }
@@ -825,7 +888,7 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
       reste = 0,
       course = false,
       capVoulu = L.cap;
-    const vit = (m.vitesse || 1) * (1 - 0.6 * (1 - Math.min(m.jambes?.g ?? 1, m.jambes?.d ?? 1, 1))),
+    const vit = (1 - 0.55 * (m.dansEau ?? 0)) * (m.vitesse || 1) * (1 - 0.6 * (1 - Math.min(m.jambes?.g ?? 1, m.jambes?.d ?? 1, 1))),
       sp0 = Math.hypot(...L.v);
     if (but) {
       const ch = but.chemin?.length ? but.chemin : [but.dest];
@@ -1014,8 +1077,3 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
     },
   };
 }
-function sabreEnMarche() {
-  return {};
-}
-// Le sabre, dans le repère de la main droite : le tranchant regarde devant, la lame prolonge le poing
-var SABRE = { garde: [0, -0.02, 0.07], pointe: [0, -0.02, 0.86], gauche: [0, -0.01, -0.13], fil: [0, -1, 0] };

@@ -62,7 +62,10 @@ function cvFiche({ geste, attendu = [], max = 9, portee = null, ...f }) {
           return typeof g == "string" ? g : { id: f.id, ...g };
         },
         duree: 0.02,
-        jusqua: (C, L) => !L.guide || L.guide.fini,
+        jusqua: (C, L) => {
+          for (; L.guide?.suivant; ) L.guide = L.guide.suivant;
+          return !L.guide || L.guide.fini;
+        },
         max,
         faut: true,
       },
@@ -622,4 +625,3 @@ var COUPS_FLUIDES = (() => {
     }),
   ];
 })();
-for (const f of [ACRO, COUPS_FLUIDES].flat()) TE(f);
