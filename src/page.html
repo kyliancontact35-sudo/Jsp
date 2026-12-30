@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Ce fichier contient :
+  three.js 0.187.0, licence MIT. Copyright © 2010-2026 three.js authors
+  Jolt Physics (jolt-physics 1.1.2), licence MIT. Copyright (c) 2022-2024 Jorrit Rouwe
+  Police Saira Semi Condensed, SIL Open Font License 1.1. Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
+  Police Libre Caslon Text, SIL Open Font License 1.1. Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)
+  Licence MIT : https://opensource.org/license/mit ; SIL OFL 1.1 : https://openfontlicense.org
+-->
+<script>
+(() => { const ancien = /ancien/.test(location.hash); self.CORPS_ANCIEN = ancien; const choisi = ancien ? 'ancien' : 'nouveau'; document.title = (ancien ? 'Ancien corps' : 'Nouveau corps') + ' : duel 3D, version expérimentale';
+  addEventListener('DOMContentLoaded', () => { for (const b of document.querySelectorAll('.choixCorps button')) { const on = b.dataset.corps === choisi; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); b.addEventListener('click', e => { e.stopPropagation(); if (on) return; location.hash = b.dataset.corps; location.reload(); }); } }); })();
+</script>
+<style>#choixAccueil,#choixAccueil .btn,#choixOutils .btn{pointer-events:auto}.choixCorps{align-items:center}.choixCorps span:empty{display:none}.choixCorps .btn{white-space:nowrap}#choixAccueil{margin-top:8px}#choixAccueil .btn:not(.on){background:var(--voile);border-color:var(--trait)}#choixOutils{margin:0 0 8px}</style>
+<title>Duel à la Porte des Ginkgos</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Saira;font-weight:500;font-display:swap;src:url(@@POLICE0@@) format("woff2")}
+@font-face{font-family:Saira;font-weight:600;font-display:swap;src:url(@@POLICE1@@) format("woff2")}
+@font-face{font-family:Caslon;font-weight:700;font-display:swap;src:url(@@POLICE2@@) format("woff2")}
+:root{color-scheme:dark;--nuit:#1b1722;--voile:#1d1825e6;--trait:#ffffff24;--encre:#f7ecd7;--doux:#b9b2bf;--ciel:#7cc9ff;--or:#ffb85c;--rouge:#e8553d;--vert:#48b892;--bleu:#4a9ff0;--ui:Saira,"Saira Semi Condensed","Arial Narrow",system-ui,sans-serif;--titre:Caslon,"Libre Caslon Text",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:var(--nuit);color:var(--encre);font:500 16px/1.4 var(--ui);overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--ciel);outline-offset:2px}
+kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border:1px solid #ffffff59;border-bottom-width:2px;border-radius:4px;font:600 13px/1 var(--ui);background:#ffffff12}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#vue{position:absolute;inset:0;background:#b9c3cf;overflow:hidden}
+#vue canvas{display:block;width:100%;height:100%;touch-action:none}
+#charge{position:absolute;inset:0;z-index:9;display:grid;place-items:center;text-align:center;padding:24px;background:#1b1722d9;font-size:18px}
+#charge.fini{display:none}
+.etiquette{position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;font-size:15px;will-change:transform}
+.etiquette span{padding:3px 11px;background:var(--voile)}
+.etiquette i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--ciel);background:#14305a;font:600 15px/1 var(--ui)}
+.etiquette.reel span{border-bottom:2px solid var(--rouge)}.etiquette.adverse span{border-bottom:2px solid var(--vert)}.etiquette.passe span{border-bottom:2px dashed #cfc8d6}.etiquette.but span{border-left:3px solid var(--ciel);background:#14264af0}
+.touche{position:absolute;left:0;top:0;z-index:1;display:grid;justify-items:center;pointer-events:none;color:#fff;white-space:nowrap;text-shadow:0 0 3px #1b1420,0 0 3px #1b1420,0 1px 6px #1b1420;will-change:transform,opacity}.touche b{font:700 27px/1 var(--titre);color:#ffe7b8}.touche span{font-size:14px;font-weight:600}.touche.forte b{font-size:42px;color:#ffb45c}
+.parole{position:absolute;display:none;transform:translate(-50%,-100%);max-width:min(42%,420px);padding:7px 13px;border-radius:12px;background:#f7f2e6;color:#1b1722;font-weight:600;pointer-events:none;border:2px solid}
+.parole.or{border-color:#ffb27a;color:#1b1722}.parole.bl{border-color:#74e3cf;color:#1b1722}.parole.oc{border-color:#e6b45c;color:#1b1722}
+#barreRevoir{position:absolute;z-index:6;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;width:min(780px,94%);padding:9px 14px;background:var(--voile);border:1px solid var(--trait)}
+#barreRevoir .piste{position:relative;flex:1;display:flex}#barreRevoir input{flex:1;min-width:0;accent-color:var(--ciel)}#revCoups{position:absolute;left:8px;right:8px;top:-3px;height:6px;pointer-events:none}#revCoups i{position:absolute;width:3px;height:6px;margin-left:-1px;background:var(--or)}#revCoups .fort{background:var(--rouge);height:8px;top:-2px}#revCinema[aria-pressed=true]{border-color:var(--ciel);background:#14264af0}#barreRevoir output{min-width:4.5em;text-align:right;font-variant-numeric:tabular-nums}#barreRevoir select{background:var(--nuit);border:1px solid var(--trait);padding:5px}
+#vue::before,#vue::after{content:"";position:absolute;left:0;right:0;height:0;z-index:5;background:#0b090d;pointer-events:none;transition:height .45s ease}#vue::before{top:0}#vue::after{bottom:0}
+@media (min-aspect-ratio:5/4){body.cinema #vue::before,body.cinema #vue::after{height:9%}}@media (prefers-reduced-motion:reduce){#vue::before,#vue::after{transition:none}}
+@media (max-width:640px){#barreRevoir{flex-wrap:wrap;justify-content:space-between}#barreRevoir .piste{flex:1 0 100%;order:-1}}
+</style>
+<div id="vue">
+  <div id="charge">Chargement du moteur physique…</div>
+  <div id="barreRevoir" hidden>
+    <button id="revLire" class="btn" aria-label="Lecture ou pause">⏸</button>
+    <span class="piste"><span id="revCoups"></span><input id="revTemps" type="range" min="0" max="1" step="0.001" value="0" aria-label="Instant du combat"></span>
+    <button id="revSuivant" class="btn" title="Aller au coup suivant" aria-label="Aller au coup suivant">⏭</button>
+    <output id="revT">0,0 s</output>
+    <select id="revVitesse" aria-label="Vitesse de relecture"><option value="0.25">×0,25</option><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+    <button id="revCinema" class="btn" aria-pressed="false">Cinéma</button>
+    <button id="revRejouer" class="btn" title="Reprendre le combat à cet instant et tenter autre chose">Rejouer d'ici</button>
+    <button id="revQuitter" class="btn">Quitter</button>
+  </div>
+</div>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none;padding:clamp(10px,1.5vw,24px);display:grid;grid-template:"g t d" auto "v . m" 1fr "c . p" auto/minmax(0,1fr) auto minmax(0,1fr);gap:clamp(8px,1vw,16px);text-shadow:0 1px 3px #0008}
+#hud>*{pointer-events:none}#hud button,#hud textarea,#hud input,#volet,#tchat,#apercu,#version{pointer-events:auto}
+.camp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;align-content:start;justify-items:start}.camp>*{grid-column:2}.camp.d{grid-area:d;grid-template-columns:minmax(0,1fr) auto;justify-items:end;text-align:right}.camp.d>*{grid-column:1}.camp.g{grid-area:g}
+.portrait{grid-column:1;grid-row:1/6;width:clamp(58px,6.1vw,104px);aspect-ratio:1;object-fit:cover;border:2px solid var(--rouge);box-shadow:0 0 0 2px var(--nuit)}.camp.d .portrait{grid-column:2;border-color:var(--vert)}.portrait.mal{animation:mal .32s linear}@keyframes mal{0%,100%{transform:none}20%{transform:translate(-4px,2px)}45%{transform:translate(4px,-2px)}70%{transform:translate(-2px,1px)}}
+.camp h2{margin:0;font:700 clamp(20px,2.1vw,36px)/1 var(--titre);display:flex;gap:12px;align-items:baseline;text-shadow:0 2px 0 #0009,0 0 12px #0007}.camp.d h2{flex-direction:row-reverse}
+.camp h2 small{font:600 clamp(13px,1.05vw,17px)/1 var(--ui);text-shadow:0 0 5px #000,0 1px 3px #000}
+.barre{position:relative;width:min(100%,560px);height:clamp(19px,1.9vw,27px);border:2px solid var(--nuit);background:#1b1722d9;outline:1px solid #ffffff40}
+.barre u,.barre s{position:absolute;inset:0 auto 0 0;width:0;text-decoration:none}.camp.d .barre u,.camp.d .barre s{inset:0 0 0 auto}
+.barre b{position:absolute;inset:0 10px;display:flex;align-items:center;justify-content:flex-end;font:600 clamp(13px,1.1vw,17px)/1 var(--ui);font-variant-numeric:tabular-nums}.camp.d .barre b{justify-content:flex-start}
+.barre.corps u{background:linear-gradient(#f4735a,#d9432d)}.camp.d .barre.corps u{background:linear-gradient(#63d0a8,#349b78)}
+.barre.fine{width:min(76%,425px);height:clamp(11px,1.05vw,15px)}.barre.fine b{display:none}
+.barre.mana u{background:var(--bleu)}.barre.souffle{height:8px;width:min(56%,310px)}.barre.souffle u{background:#e9c46a}
+.barre s{background:repeating-linear-gradient(-55deg,#fff 0 5px,var(--bleu) 5px 11px)}.barre.souffle s{background:repeating-linear-gradient(-55deg,#fff 0 4px,#b98d2f 4px 9px)}
+.camp p{margin:1px 0 0;font-size:14px;min-height:1.4em;color:#ffe3b3}.camp p:not(:empty){padding:0 8px;background:var(--voile)}
+#titre{grid-area:t;align-self:start;min-width:clamp(230px,21vw,350px);padding:13px 26px 11px;text-align:center;background:var(--voile);border:1px solid var(--trait)}
+#titre strong{display:block;font:700 clamp(18px,1.65vw,27px)/1.15 var(--titre)}
+#etat{color:var(--ciel);font-weight:600}#etat.run{color:var(--or)}
+#tour{margin-top:5px;font-size:15px}#tour:empty{display:none}#tour .vise{color:#ffe14d;font-weight:600}
+#version{grid-area:v;justify-self:start;align-self:start;padding:8px 12px;background:var(--voile);border:1px solid var(--trait);font-size:14px;line-height:1.35;text-shadow:none}
+#version .rang{margin-top:7px}
+/* dans un vrai duel, l'écran ne garde que ce qui sert à jouer */
+.duel #version{padding:0;border:0;background:none}.duel #version .dev{display:none}.duel #version .rang{margin:0}.duel #version .btn{background:var(--voile);border-color:var(--trait)}.duel #version .btn.on{background:var(--ciel);border-color:var(--ciel)}.duel #ouvrirRecit{order:1}.duel #boutonCamera{order:2}.duel #abandonner{order:3}.duel #ouvrirOutils{order:4}
+</style>
+<style>
+.btn{min-height:40px;padding:0 14px;border:1px solid #ffffff40;background:#ffffff0d;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn:hover{background:#ffffff1f}.btn:disabled{opacity:.38;cursor:default}
+.btn.prim{background:var(--encre);color:#1b1722;border-color:var(--encre);text-shadow:none}.btn.prim:hover{background:#fff}.btn.prim kbd{border-color:#1b172266}
+.btn.on{background:var(--ciel);border-color:var(--ciel);color:#101a28;text-shadow:none}
+.rang{display:flex;flex-wrap:wrap;gap:7px}
+.el{--c:#fff;color:var(--c);border-color:color-mix(in srgb,var(--c) 55%,transparent)}.el.on{background:var(--c);border-color:var(--c);color:#14161c}
+#droite{grid-area:m;display:flex;gap:10px;align-items:flex-start;justify-content:flex-end}
+#menu{display:grid;width:clamp(190px,15.2vw,250px);background:var(--voile);border:1px solid var(--trait)}
+#menu button{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;min-height:clamp(42px,5vh,52px);padding:0 14px;border:0;border-bottom:1px solid var(--trait);background:none;text-align:left;font-weight:600;font-size:17px;cursor:pointer}
+#menu button:last-child{border-bottom:0}#menu button:hover{background:#ffffff14}#menu button:disabled{opacity:.4;cursor:default}
+#menu button.on{background:var(--ciel);color:#101a28;text-shadow:none}#menu button.on kbd{border-color:#101a2880}
+#menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#volet{width:min(330px,60vw);max-height:min(52vh,460px);overflow-y:auto;padding:13px 15px 15px;background:var(--voile);border:1px solid var(--trait);text-shadow:none}
+#volet h3,#tiroir h3{margin:0 0 8px;font:600 16px/1.2 var(--ui);color:var(--ciel)}#volet .rang+.rang,#volet .rang+h3{margin-top:9px}
+.aide{margin:9px 0 0;color:var(--doux);font-size:14px;line-height:1.4}.aide b{color:var(--encre)}
+.reglage{display:grid;grid-template-columns:auto minmax(0,1fr) 3.6em;align-items:center;gap:10px;margin-top:9px;font-size:15px}.reglage input{width:100%;accent-color:var(--or);min-height:30px}.reglage output{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:9px}.ligne input{min-height:40px;padding:0 11px;border:1px solid #ffffff40;background:#0e0b14;font-size:16px}
+</style>
+<style>
+#tchat{grid-area:c;align-self:end;width:min(100%,690px);padding:14px 16px 16px;background:var(--voile);border:1px solid var(--trait);text-shadow:none}
+#dit{margin:0 0 9px;font-size:16px;color:var(--encre)}#dit b{color:var(--ciel);font-weight:600}#recit{margin:-2px 0 12px;padding-bottom:11px;border-bottom:1px solid var(--trait)}#recit header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}#recit header .rang{margin:0}#recit header .btn.on{background:#14264af0;border-color:var(--ciel);color:var(--encre)}#recit[data-vue=histoire] li:not(.prose):not(.tour):not(.mots):not(.fin),#recit[data-vue=detail] .prose{display:none}#recitListe .prose{color:var(--encre);font-weight:400;padding-bottom:6px;line-height:1.45}#recit[data-vue=histoire] .tour{color:var(--doux);font-weight:500}
+.lecture #tchat{grid-area:2/1/4/2}
+#conte{margin:-2px 0 11px;padding-bottom:11px;border-bottom:1px solid var(--trait);font-size:16px;line-height:1.45;color:var(--encre);max-height:7.4em;overflow-y:auto;overscroll-behavior:contain}
+#recit header .btn{min-height:32px;padding:0 11px;font-size:14px}#recit .aide{margin:0}
+#recitListe{max-height:min(34vh,330px);overflow-y:auto;margin:0;padding:0;list-style:none;font-size:15px;line-height:1.35;overscroll-behavior:contain}#recitListe li{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;padding:3px 0;color:var(--doux)}#recitListe time{text-align:right;font-variant-numeric:tabular-nums;color:#8f8797}#recitListe .tour{margin-top:7px;color:var(--encre);font-weight:600}#recitListe .coup{color:#ffc9a0}#recitListe .fin{color:var(--or);font-weight:600}#recitListe .mots{color:var(--encre);font-style:italic}
+#compris,#ecart{margin:-5px 0 9px;font-size:15px;line-height:1.35;color:var(--doux)}#ecart{color:var(--or)}#ecart.refus{animation:refus .45s}@keyframes refus{0%,100%{transform:none}25%{transform:translateX(-7px)}60%{transform:translateX(5px)}}@media (prefers-reduced-motion:reduce){#ecart.refus{animation:none;font-weight:600}}
+#lecon{position:absolute;grid-row:2;grid-column:1/-1;inset:-34px 0 auto;margin-inline:auto;width:clamp(300px,31vw,480px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:13px 16px 10px;background:var(--voile);border:1px solid var(--or);text-shadow:none;pointer-events:auto}#lecon h3{margin:0;font:600 18px/1.25 var(--ui);color:var(--or)}#leconRang{align-self:center;font-size:14px;color:var(--doux);font-variant-numeric:tabular-nums}#leconTexte{grid-column:1/-1;margin:0;font-size:15.5px;line-height:1.4}#leconSuite{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}#leconSuite:empty{display:none}#leconSuite .idee{flex:1}#leconPasser{justify-self:start;padding:0;border:0;background:none;color:var(--doux);font-size:14px;text-decoration:underline;cursor:pointer;min-height:26px}#leconPasser:hover{color:var(--encre)}
+.vise{outline:3px solid var(--or)!important;outline-offset:2px;animation:vise 1.5s ease-in-out infinite}@keyframes vise{50%{outline-offset:7px;outline-color:#ffb85c70}}
+#listeIdees{display:grid;gap:5px;margin:0 0 9px}.idee{padding:7px 12px;border:1px solid var(--trait);background:#7cc9ff1f;text-align:left;cursor:pointer;font-weight:500}.idee:hover{background:#7cc9ff3d}.idee:focus-visible{outline:2px solid var(--ciel)}
+#saisie{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:0 10px 0 0;border:2px solid var(--ciel);background:#0e0b14}
+#texte{width:100%;min-height:46px;max-height:120px;resize:none;padding:11px 13px;border:0;background:none;font-size:17px;line-height:1.35}#texte:focus{outline:0}#saisie:focus-within{box-shadow:0 0 0 3px #7cc9ff40}
+#texte::placeholder{color:#a59eac}
+#boutons{display:grid;grid-template-columns:1fr 1fr 1.55fr;gap:10px;margin-top:10px}#boutons .btn{min-height:44px;font-size:17px}
+#reagir{width:100%;margin-top:10px;min-height:46px;font-size:17px;background:var(--or);border-color:var(--or);color:#1b1722}#reagir kbd{border-color:#1b172266}#reagir{flex-wrap:wrap;gap:0 10px}#reagirPourquoi{flex-basis:100%;font-size:14px;line-height:1.25;font-weight:500}#reagir:disabled{opacity:1;background:#ffffff14;border-color:#ffffff30;color:var(--doux)}#reagir:disabled kbd{display:none}
+#laisser{width:100%;margin-top:10px;min-height:44px;font-size:17px}
+#moment{margin:0 0 10px;padding:10px 12px;background:#ffb85c1f;border-left:4px solid var(--or)}#moment b{display:block;font-size:18px;line-height:1.3;color:var(--or)}#moment p{margin:3px 0 0;font-size:15.5px;line-height:1.4;color:var(--encre)}#moment.presse{background:#ff8f7a24;border-color:#ff8f7a}#moment.presse b{color:#ffb09f}
+#cours{margin:10px 0 0;font-size:15.5px;line-height:1.4;color:var(--doux)}
+#apercu{grid-area:p;justify-self:end;align-self:end;width:min(100%,370px);padding:14px 17px 15px;background:var(--voile);border:1px solid var(--trait);text-shadow:none}
+#apercu h3{margin:0 0 9px;font:600 18px/1.2 var(--ui);color:var(--ciel)}
+#apercu dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0}#apercu dt{color:var(--doux)}#apercu dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}#apercu dd.fort{color:var(--or)}#apercu dd.alerte{color:#ff8f7a}
+#lecture{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;align-items:start;margin-top:11px}#essaiLire{min-height:27px;width:32px;padding:0;font-size:13px}#phases{position:relative;display:flex;gap:3px;min-height:46px;touch-action:none}.pret #phases{cursor:ew-resize;background:linear-gradient(#ffffff14 0 27px,transparent 27px)}#curseur{position:absolute;z-index:1;top:-4px;height:35px;width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #1b1722;pointer-events:none}#phases span{display:block;overflow:hidden;text-overflow:ellipsis}#phases div{flex:var(--d) 1 34px;text-align:center;font-size:13px;color:var(--doux);overflow:hidden;white-space:nowrap}#phases i{display:grid;place-items:center;height:27px;margin-bottom:3px;background:#2d6fc4;color:#fff;font:600 15px/1 var(--ui)}#phases .fort i{background:var(--or);color:#1b1722}
+#apercu .aide{margin-top:8px;font-size:13px}
+</style>
+<div id="hud">
+  <section class="camp g" id="camp-0" aria-label="HanBushi"></section>
+  <div id="titre" aria-live="polite"><strong id="tourNom">Duel</strong><span id="etat" class="fige">Préparation, temps figé</span><div id="tour"></div></div>
+  <section class="camp d" id="camp-1" aria-label="Hatori"></section>
+
+  <div id="version"><span class="dev">Version de développement<br><span id="nomArene"></span> · <span id="horloge">t = 0,00 s</span></span>
+    <div class="rang"><button id="ouvrirOutils" class="btn">Outils <kbd>O</kbd></button><button id="boutonCamera" class="btn"><span>Caméra<span class="long"> libre</span></span> <kbd>C</kbd></button><button id="ouvrirRecit" class="btn" aria-expanded="false" aria-controls="recit">Récit <kbd>H</kbd></button><button id="abandonner" class="btn" hidden>Abandonner</button></div>
+  </div>
+
+  <section id="lecon" hidden aria-live="polite"><h3 id="leconTitre"></h3><span id="leconRang"></span><p id="leconTexte"></p><div id="leconSuite"></div><button id="leconPasser">Passer la leçon</button></section>
+  <div id="ouie" hidden aria-hidden="true"><svg viewBox="-100 -100 200 200"><path d="M-26 -71A76 76 0 0 1 26 -71"/><path d="M-20 -82A85 85 0 0 1 20 -82"/><path d="M-13 -92.5A94 94 0 0 1 13 -92.5"/></svg></div>
+  <div id="compte" hidden aria-live="polite"><b>0</b><span></span></div>
+
+  <div id="droite">
+    <div id="volet" hidden>
+      <div data-volet="attaque"><h3>Attaque</h3><div class="rang" id="actions"></div><h3>Autres coups</h3><div class="rang" id="coups"></div>
+        <p class="aide">Choisis un coup, puis <b>clique la partie du corps</b> visée : le personnage s'approche s'il est trop loin. Pour <b>projeter</b>, il doit déjà tenir l'adversaire.</p></div>
+      <div data-volet="defense"><h3>Défense</h3><div class="rang" id="gardes"></div><h3>Esquive</h3><div class="rang" id="esquives"></div><h3>Pose</h3><div class="rang" id="poses"></div>
+        <p class="aide">Tire les <b>points blancs</b> du fantôme pour ajuster la pose. Une main ou un pied entraîne tout le membre ; le point devant le bassin fait tourner le corps.</p></div>
+      <div data-volet="competence"><h3>Compétence</h3><div class="rang" id="elements"></div><div class="rang" id="formes"></div>
+        <div class="reglage"><label for="puissance">Puissance</label><input id="puissance" type="range" min="1" max="5" step="1" value="3"><output id="puissanceV">3</output></div>
+        <p class="aide">Coût : <span id="cout"></span></p>
+        <div class="rang" style="margin-top:9px"><button id="viserPouvoir" class="btn prim">Viser</button></div>
+        <div class="ligne"><input id="nomTech" type="text" maxlength="40" placeholder="Nommer cette technique" aria-label="Nom de la technique"><button id="nommer" class="btn">Nommer</button></div>
+        <div class="rang" id="grimoire" style="margin-top:9px"></div>
+        <p class="aide" id="grimoireVide">Une technique nommée se retrouve ici, et tu peux la citer dans le tchat.</p></div>
+      <div data-volet="objet"><h3>Objet</h3><div class="rang" id="objets"></div>
+        <p class="aide"><b>Ramasser</b> : clique un objet du décor. <b>Lancer</b> : clique l'adversaire ou le sol.</p></div>
+      <div data-volet="deplacement"><h3>Déplacement</h3><div class="rang" id="allures" role="group" aria-label="Allure"></div><h3>Dash</h3><div class="rang" id="dashs"></div>
+        <p class="aide"><b>Clique au sol</b>, fais glisser l'<b>anneau blanc</b>, ou pousse la destination avec <kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd>. Le personnage contourne les obstacles et monte les marches.</p>
+        <h3 style="margin-top:12px">Saut</h3><div class="rang" id="sauts"></div>
+        <p class="aide">Choisis un saut, puis <b>clique où retomber</b>. Pour prendre appui, clique d'abord au pied d'un <b>pilier</b>, d'un mur ou d'un arbre.</p></div>
+    </div>
+    <nav id="menu" aria-label="Actions"></nav>
+  </div>
+
+  <section id="tchat">
+    <div id="recit" data-vue="histoire" hidden><header><span class="rang" role="radiogroup" aria-label="Récit du combat"><button id="recit-histoire" class="btn" role="radio">Histoire</button><button id="recit-detail" class="btn" role="radio">Détail</button></span><span class="rang"><button id="copierRecit" class="btn">Copier</button><button id="fermerRecit" class="btn">Fermer</button></span></header><ol id="recitListe"></ol><p id="recitVide" class="aide">Rien encore. Chaque tour et chaque coup s'écriront ici.</p></div>
+    <p id="conte" aria-live="polite" hidden></p>
+    <div id="moment" role="status" hidden><b id="momentQuoi"></b><p id="momentDetail"></p></div>
+    <p id="dit" hidden></p><p id="compris" hidden></p><p id="ecart" hidden></p>
+    <div id="listeIdees" hidden></div>
+    <div id="saisie"><textarea id="texte" rows="1" aria-label="Décrire l'action du personnage"></textarea><button id="idees" class="btn" style="min-height:34px" aria-expanded="false" aria-controls="listeIdees" title="Des idées d'action">Idées</button><button id="envoyer" class="btn" style="min-height:34px">Lire</button></div>
+    <div id="boutons">
+      <button id="annuler" class="btn">Annuler <kbd>Échap</kbd></button>
+      <button id="modifier" class="btn">Modifier <kbd>E</kbd></button>
+      <button id="jouer" class="btn prim" disabled>Valider <kbd>Entrée</kbd></button>
+    </div>
+    <button id="laisser" class="btn" hidden>Laisser faire</button>
+    <p id="cours" role="status" hidden></p>
+    <button id="reagir" class="btn" disabled hidden><span id="reagirQuoi">Arrêter le temps</span> <kbd>Espace</kbd><small id="reagirPourquoi" hidden></small></button>
+  </section>
+
+  <section id="apercu" hidden aria-label="Action prévisualisée"><h3>Action prévisualisée</h3><dl id="chiffres"></dl><div id="lecture"><button id="essaiLire" class="btn" disabled>⏸</button><div id="phases"><b id="curseur" hidden></b></div></div><p class="aide" id="noteEssai"></p></section>
+</div>
+
+<style>
+#tiroir{position:absolute;z-index:7;inset:0 auto 0 0;width:min(370px,100%);overflow-y:auto;padding:16px 18px 28px;background:#1b1722f5;border-right:1px solid var(--trait)}
+#tiroir header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#tiroir h2{margin:0;font:700 22px/1.2 var(--titre)}#tiroir h3{margin:19px 0 8px}
+#etatCombattants{display:grid;grid-template-columns:1fr 1fr;gap:8px}.carte{display:grid;grid-template-columns:42px 1fr;gap:8px;padding:8px;background:#ffffff0a;border:1px solid var(--trait)}
+.carte svg{width:42px;height:66px}.carte svg *{stroke:#15171c;stroke-width:1.2}.jauge{height:7px;margin:5px 0;background:#ffffff1f}.jauge i{display:block;height:100%;background:#e9c46a}.jauge.mana i{background:var(--bleu)}
+.etats{margin:0;font-size:13px;line-height:1.35;color:var(--doux)}.or{color:#ffb27a}.bl{color:#74e3cf}.oc{color:#e6b45c}.qui.on.oc{background:#e6b45c;border-color:#e6b45c;color:#2a1c04}.qui.on.or{background:#ffb27a;border-color:#ffb27a;color:#2a1604}.qui.on.bl{background:#74e3cf;border-color:#74e3cf;color:#06222a}
+#mesures{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0}#mesures dt{color:var(--doux)}#mesures dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+#journal{margin:0;padding:0;list-style:none;font-size:14px;color:var(--doux)}#journal li{padding:4px 0;border-bottom:1px solid #ffffff12}#journal li:first-child{color:var(--encre)}
+#tiroir label.case{display:flex;gap:9px;align-items:center;min-height:34px}#tiroir input[type=checkbox]{width:18px;height:18px;accent-color:var(--ciel)}
+/* Téléphone : barres en haut, menu en ligne, tchat en bas */
+@media (min-width:900px) and (max-width:1439px){#version .btn{padding:0 9px;font-size:14px;gap:6px}#version kbd,#boutons kbd{min-width:20px;height:21px;padding:0 5px;font-size:12px}#boutons{gap:7px}#boutons .btn{padding:0 6px;font-size:16px;gap:6px}}
+@media (max-width:899px),(max-height:520px){
+#hud{grid-template:"g d" auto "t t" auto "v m" 1fr "l l" auto "p p" auto "c c" auto/1fr 1fr;padding:8px;gap:6px}
+.camp{gap:4px 7px}.portrait{width:42px;grid-row:1/4}.camp h2{gap:7px;font-size:18px}.camp h2 small{display:none}.camp p{font-size:12px;min-height:0}.barre b{font-size:12px}.barre{height:18px}.barre.fine{width:86%;height:10px}.barre.souffle{width:66%;height:7px}
+#titre{justify-self:center;padding:6px 16px;min-width:0}#titre strong{font-size:16px}#etat,#tour{font-size:13px}
+#version{background:none;border:0;padding:0;font-size:0}#version .rang{margin:0;display:grid;grid-template-columns:auto auto;gap:5px}#version .long{display:none}#version .btn{min-height:38px;padding:0 9px;font-size:13px;background:var(--voile)}#version kbd,#menu kbd,#boutons kbd,#reagir kbd,#lancer kbd{display:none}
+#menu{width:auto}#menu button{grid-template-columns:24px;min-height:46px;padding:0 11px}#menu button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#droite{position:relative}#volet{position:absolute;right:54px;top:0;width:min(260px,68vw);max-height:44vh;font-size:15px}
+#lecon{position:static;grid-area:l;width:100%;padding:9px 12px 7px}#lecon h3{font-size:16px}#leconTexte{font-size:14px;line-height:1.35}#leconSuite{margin-top:5px}
+#tchat{width:100%;padding:9px 10px 10px}#dit{font-size:14px;margin-bottom:6px}#conte{font-size:14px;margin-bottom:7px;padding-bottom:7px;max-height:5.9em}.lecture #tchat{grid-area:c}.lecture #menu,.lecture #apercu,#hud:has(#apercu:not([hidden])) #conte{display:none}#compris,#ecart{font-size:13px;margin:-3px 0 6px}#boutons{gap:6px;margin-top:7px}#boutons .btn,#reagir,#laisser{min-height:44px;font-size:15px;padding:0 6px}#laisser{margin-top:7px}
+#apercu{width:100%;padding:8px 10px}#apercu h3{font-size:14px;margin-bottom:4px}#apercu dl{font-size:13px;gap:1px 10px}#lecture,#apercu .aide{display:none}
+.etiquette{font-size:12px}.etiquette i{width:24px;height:24px;font-size:13px}
+}
+@media (max-width:899px) and (max-height:720px) and (orientation:portrait){#apercu dl{grid-template-columns:auto 1fr auto 1fr}#dit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#menu button{min-height:40px}#version .btn{min-height:36px}#titre{padding:4px 14px}.camp h2{font-size:16px}}
+@media (max-height:520px) and (min-width:560px){#recitListe{max-height:21vh}#conte{max-height:4.4em}#menu{grid-auto-flow:column}#menu button{border-bottom:0;border-right:1px solid var(--trait)}#volet{right:0;top:42px;max-height:40vh}#version .rang{display:flex}#dit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#titre{padding:3px 14px}#hud{grid-template:"g t d" auto "v . m" 1fr "c c p" auto/1fr auto 1fr}#lecon{position:absolute;grid-area:auto;grid-row:2/4;grid-column:1/-1;inset:46px 0 auto auto;margin:0;width:min(300px,38vw);padding:7px 11px 5px}#lecon h3{font-size:15px}#leconTexte{font-size:13px;line-height:1.3}#leconSuite .idee{padding:5px 9px;font-size:13.5px}#apercu{width:min(100%,280px)}#texte{min-height:38px;padding:8px 11px}#boutons .btn,#reagir{min-height:36px}#menu button{min-height:38px}#version .btn{min-height:36px}}
+</style>
+<aside id="tiroir" hidden aria-label="Outils de développement">
+  <header><h2>Outils</h2><button id="fermerOutils" class="btn" aria-label="Fermer les outils">Fermer</button></header>
+  <div class="rang choixCorps" id="choixOutils" role="group" aria-label="Quel corps physique utiliser"><span></span><button type="button" class="btn" data-corps="ancien">Ancien corps</button><button type="button" class="btn" data-corps="nouveau">Nouveau corps</button></div>
+  <h3 class="seul">Personnages</h3><div id="etatCombattants" class="seul"></div>
+  <div class="rang seul" id="qui" style="margin-top:9px"></div>
+  <h3>Mesures</h3><dl id="mesures"></dl>
+  <div class="reglage"><label for="finesse">Finesse</label><input id="finesse" type="range" min="50" max="200" step="25" value="100"><output id="finesseV">100 %</output></div>
+  <label class="case"><input id="finesseAuto" type="checkbox" checked>Baisser la finesse si l'image rame</label>
+  <h3>Simulation</h3>
+  <div class="reglage seul" style="margin-top:0"><label for="ralenti">Ralenti</label><input id="ralenti" type="range" min="10" max="100" step="5" value="50"><output id="ralentiV">50 %</output></div>
+  <div class="reglage seul"><label for="endu">Endurance</label><input id="endu" type="range" min="0" max="100" step="5" value="100"><output id="enduV">100 %</output></div>
+  <div class="rang" style="margin-top:9px"><button id="pousser" class="btn seul">Pousser</button><button id="boule" class="btn seul">Lancer une boule <kbd>B</kbd></button><button id="relever" class="btn seul">Recommencer <kbd>R</kbd></button><button id="revoir" class="btn">Revoir le combat</button><button id="enregistrerCombat" class="btn">Enregistrer ce combat</button><button id="ouvrirCombat" class="btn seul">Ouvrir un combat</button><input id="fichierCombat" type="file" accept=".json,application/json" hidden></div>
+  <p class="aide seul">Un combat enregistré tient dans un petit fichier. Si quelque chose te paraît anormal, enregistre et envoie-le : il se rejoue à l'identique.</p>
+  <h3 class="seul">Énergie, à l'essai</h3>
+  <p class="aide seul" style="margin:0 0 6px">Des aides en plus, forcées sur celui dont c'est le tour et payées par son mana. Chacun s'en sert déjà un peu, tout seul, pour garder l'équilibre.</p>
+  <label class="case seul"><input id="energie-stabilite" type="checkbox">Redresser son tronc</label>
+  <label class="case seul"><input id="energie-ancre" type="checkbox">Plaquer ses pieds au sol</label>
+  <label class="case seul"><input id="energie-muscles" type="checkbox">Doubler ses muscles</label>
+  <label class="case seul"><input id="energie-protection" type="checkbox">Absorber une part des coups</label>
+  <h3 class="seul">Règles et affichage</h3>
+  <label class="case seul" style="margin-top:7px"><input id="pausesAuto" type="checkbox" checked>Figer le temps quand un geste menace et à la fin d'une action</label>
+  <label class="case seul"><input id="formesPhysiques" type="checkbox">Montrer les corps physiques à la place des tenues</label>
+  <label class="case seul"><input id="graviteVisible" type="checkbox">Montrer le centre de gravité et les appuis</label>
+  <label class="case"><input id="poigneesToujours" type="checkbox">Toujours montrer les points de pose</label>
+  <label class="case seul"><input id="toutMontrer" type="checkbox">Montrer l'adversaire même quand le personnage ne le voit pas</label>
+  <h3>Son</h3>
+  <div class="reglage" style="margin-top:0"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" step="5" value="70"><output id="volumeV">70 %</output></div>
+  <label class="case"><input id="sonCoupe" type="checkbox">Couper le son</label>
+  <h3>Touches</h3>
+  <p class="aide" style="margin:0"><kbd>T</kbd> écrire · <kbd>Entrée</kbd> valider · <kbd>Échap</kbd> annuler · <kbd>1</kbd> à <kbd>5</kbd> menu · <kbd>Espace</kbd> valider · <kbd>P</kbd> pause du fantôme · <kbd>H</kbd> récit · <kbd>M</kbd> son · <kbd>C</kbd> caméra libre (<kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd>, <kbd>E</kbd> monter, <kbd>A</kbd> descendre, <kbd>Maj</kbd> vite) · souris : tourner, molette : rapprocher. <kbd>B</kbd> et <kbd>R</kbd> ne marchent que tiroir ouvert.</p>
+  <p class="aide"><kbd>*texte*</kbd> = action, <kbd>- texte</kbd> = paroles. <span id="interp"></span></p>
+  <p class="aide"><b>Barre du corps :</b> 1000 moins les blessures des sept zones. À 0, personne n'est déclaré mort : ce sont les zones touchées qui ont des conséquences.</p>
+  <h3>Journal</h3><ul id="journal"></ul>
+</aside>
+
+<style>
+/* ---------- Accueil et fin : un panneau en bas, la vraie scène au-dessus ---------- */
+#accueil,#fin{position:absolute;inset:0;z-index:8;display:grid;grid-template-rows:auto minmax(0,1fr) auto;pointer-events:none}
+#accueilTitre{justify-self:start;padding:clamp(12px,2.6vh,30px) clamp(12px,3vw,52px) 0;text-shadow:0 2px 0 #0009,0 0 14px #1b1722,0 0 34px #1b1722c0}
+#accueilTitre h1{margin:0;font:700 clamp(38px,5vw,76px)/1 var(--titre)}#accueilTitre p{margin:7px 0 0;font-size:clamp(16px,1.3vw,21px);font-weight:600}
+#accueilTitre .rang{margin-top:13px}#reprendre{pointer-events:auto}#apprendre{pointer-events:auto;background:var(--or);border-color:var(--or);color:#1b1722;text-shadow:none}#apprendre:hover{background:#ffc97d}#apprendre.faite{background:var(--voile);border-color:#ffffff40;color:var(--encre)}
+#accueilSon{position:absolute;right:clamp(12px,3vw,52px);top:clamp(12px,2.6vh,30px);pointer-events:auto;background:var(--voile);min-height:40px;font-size:15px}
+#choix,#finPanneau{grid-row:3;pointer-events:auto;padding:clamp(34px,6vh,64px) clamp(12px,3vw,52px) clamp(12px,2.4vh,26px);background:linear-gradient(#1b172200,#1b1722e0 clamp(30px,5vh,56px),#1b1722f7)}
+#choix{display:grid;grid-template:"a t b" auto "l l l" auto/minmax(0,1fr) minmax(360px,460px) minmax(0,1fr);gap:clamp(10px,1.8vh,18px) clamp(18px,3vw,54px);align-items:end}
+.cote{display:grid;gap:4px;justify-items:start;align-content:end}.cote.d{grid-area:b;justify-items:end;text-align:right}.cote.g{grid-area:a}
+.cote p{margin:0}.cote .joueur{color:var(--rouge);font-weight:600}.cote.d .joueur{color:#63d0a8}.cote h2{margin:0;font:700 clamp(28px,3.1vw,48px)/1.05 var(--titre)}.cote .dons{font-weight:600;color:var(--or)}.cote .profil{color:var(--doux);min-height:1.4em}
+.visages{display:flex;gap:9px;margin-top:9px}.visage{display:grid;gap:3px;padding:0;border:0;background:none;cursor:pointer;color:var(--doux);font-size:14px;font-weight:600;text-align:center}
+.visage img{display:block;width:clamp(56px,5.6vw,88px);aspect-ratio:1;object-fit:cover;background:#ffffff14;border:2px solid #ffffff3d}.visage:hover img{border-color:var(--encre)}
+.visage.on{color:var(--encre)}.visage.on img{border-color:var(--rouge);outline:3px solid var(--rouge)}.cote.d .visage.on img{border-color:var(--vert);outline-color:var(--vert)}.visage:focus-visible{outline:0}.visage:focus-visible img{outline:3px solid var(--ciel)}
+.face{width:100%;border-collapse:collapse;font-size:16px;line-height:1.2}.face th{padding:2px 10px;font-weight:500;white-space:nowrap;color:var(--encre)}.face td{padding:2px 0;font-variant-numeric:tabular-nums;color:var(--doux);font-weight:600}
+.face .v{width:1%;min-width:2.2em;white-space:nowrap}.face .v:first-child{text-align:right;padding-right:8px}.face .v:last-child{padding-left:8px}.face .plus{color:var(--encre)}
+.face .b{width:32%}.face .b i{display:block;height:9px;background:var(--rouge)}.face .b.g i{margin-left:auto}.face .b.d i{background:var(--vert)}.face .b{background:#ffffff0f;background-clip:content-box}
+#ecarts{grid-area:t}#lancer{grid-area:l;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}#lancer .btn{min-height:50px;font-size:18px;padding:0 22px}
+#regles{grid-row:2;align-self:center;justify-self:center;pointer-events:auto;max-width:min(620px,92vw);max-height:100%;overflow-y:auto;padding:18px 22px;background:#1b1722f5;border:1px solid var(--trait)}
+#regles h2{margin:0 0 8px;font:700 22px/1.2 var(--titre)}#regles ol{margin:0;padding-left:1.3em;display:grid;gap:7px}#regles li::marker{color:var(--ciel);font-weight:600}#regles p{margin:11px 0 0;color:var(--doux);font-size:15px}
+#finPanneau{display:grid;justify-items:center;gap:clamp(9px,1.7vh,17px)}#finTete{display:flex;align-items:center;gap:18px}#finTete img{width:clamp(60px,6vw,96px);aspect-ratio:1;object-fit:cover;border:2px solid var(--rouge)}#fin[data-cote="1"] #finTete img{border-color:var(--vert)}
+#finTete h2{margin:0;font:700 clamp(30px,4vw,60px)/1.05 var(--titre)}#finTete p{margin:5px 0 0;color:var(--doux)}#fin .face{max-width:620px}#fin .face thead td{padding-bottom:5px;font-size:17px;color:var(--encre)}#fin .face .b{width:26%}
+#fin .rang{justify-content:center}#fin .btn{min-height:48px;font-size:17px}
+#ouie{position:absolute;left:50%;top:50%;width:min(66vh,78vw);aspect-ratio:1;pointer-events:none}#ouie svg{width:100%;height:100%;overflow:visible}#ouie path{fill:none;stroke:var(--ciel);stroke-width:4.5;stroke-linecap:round;filter:drop-shadow(0 0 2px #1b1722)}#ouie path+path{opacity:.7}#ouie path+path+path{opacity:.4}
+#compte{position:absolute;left:0;right:0;top:clamp(108px,14vh,150px);display:grid;justify-items:center;text-align:center}#compte b{font:700 clamp(64px,9vw,132px)/.95 var(--titre);color:var(--or);text-shadow:0 3px 0 #000a,0 0 26px #000a;font-variant-numeric:lining-nums}#compte span{font-weight:600;font-size:18px;text-shadow:0 1px 4px #000}
+#salon{position:absolute;z-index:11;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:94%;overflow-y:auto;padding:20px 22px;background:#1b1722;border:1px solid var(--trait)}#salon h2{margin:0 0 10px;font:700 24px/1.2 var(--titre)}#salon p{margin:0 0 14px;color:var(--doux)}#salon ol{margin:0;padding-left:1.3em;display:grid;gap:14px}#salon li::marker{color:var(--ciel);font-weight:600}
+#salon label{display:block;margin-bottom:6px;font-weight:600}.code{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.code textarea{resize:none;padding:9px 11px;border:1px solid var(--trait);background:#0e0b14;color:var(--encre);font:14px/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all}.code textarea:focus,.code input:focus{outline:2px solid var(--ciel)}.code input{min-height:46px;padding:0 12px;border:1px solid var(--trait);background:#0e0b14;color:var(--encre);font-size:15px}#salon .lettres{font:700 24px/1 var(--ui);letter-spacing:.2em;text-transform:uppercase}#salon .lettres::placeholder{letter-spacing:.02em;text-transform:none;font-weight:500;font-size:17px}#salon .lettres.grand{margin:2px 0 16px;font-size:clamp(40px,9vw,58px);letter-spacing:.24em;color:var(--or)}[data-salon=serveur] .code{margin-top:12px}.code .btn{min-width:92px}
+#salon .petit{margin:12px 0 0;font-size:14px}#salonDit{margin:14px 0 0!important;color:var(--ciel)!important;font-weight:600}#salonDit.alerte{color:#ff9c8a!important}#salon>.rang{margin-top:16px}#salonEtat{flex-basis:100%;margin:0;text-align:center;font-weight:600;color:var(--ciel)}#finLien{margin:0;font-weight:600;color:var(--ciel)}
+#coupure{position:absolute;z-index:10;left:50%;top:clamp(120px,22vh,220px);transform:translateX(-50%);width:min(520px,92vw);padding:16px 18px;background:#1b1722;border:2px solid var(--or);text-align:center}#coupure p{margin:0 0 12px;font-weight:600}#coupure .rang{justify-content:center}
+.distant .seul,.solo #qui{display:none!important}#progres{position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 24px;background:#1b1722;border:1px solid var(--trait);max-width:92vw}#progres p{margin:0;font-weight:600;font-size:18px;text-align:center}
+#modes{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}#modes [role=radiogroup]{display:flex;gap:8px}#contre{font-weight:600;color:var(--doux)}#lancer #modes .btn{min-height:40px;font-size:16px;padding:0 14px}#modes .btn.on{background:var(--ciel);border-color:var(--ciel);color:#101a28;text-shadow:none}.visage:disabled{cursor:default;opacity:.45}#niveaux{flex-basis:100%;display:flex;justify-content:center;align-items:center;gap:8px}#niveaux[hidden]{display:none}#niveaux>span{font-weight:600;color:var(--doux)}#niveauxListe{display:flex;gap:6px}#lancer #niveaux .btn{min-height:36px;font-size:15px;padding:0 12px}#lancer #niveaux .btn.on{border-color:var(--ciel);background:#14264af0;color:var(--encre)}#niveauDit{margin:0;color:var(--doux);font-size:15px;min-width:min(24em,30vw)}.visage.on:disabled{opacity:1}
+@media (max-width:899px){#contre{display:none}#modes{gap:6px;flex-wrap:nowrap}#modes [role=radiogroup]{gap:6px;flex:1.35}#lancer #modes .btn{flex:1;min-height:42px;font-size:14px;padding:0 5px}}
+dialog{max-width:min(420px,92vw);padding:20px 22px;border:1px solid var(--trait);background:#1b1722;color:var(--encre)}dialog::backdrop{background:#1b172299}dialog h2{margin:0 0 6px;font:700 22px/1.2 var(--titre)}dialog p{margin:0 0 14px;color:var(--doux)}dialog .rang{display:grid}dialog .btn{min-height:46px}#combatsListe{display:grid;gap:8px;max-height:46vh;overflow-y:auto;margin-bottom:14px}#combatsListe .btn{display:grid;justify-items:start;align-content:center;gap:2px;padding:8px 13px;text-align:left}#combatsListe small{color:var(--doux);font-weight:500;font-size:14px}
+@media (max-width:899px){
+#choix{grid-template:"a b" auto "t t" auto "l l" auto/minmax(0,1fr) minmax(0,1fr);gap:9px 12px;padding:42px 12px 12px;align-items:start}
+.cote h2{font-size:24px}.cote p{font-size:14px;line-height:1.3}.cote .profil{min-height:2.6em}.visages{gap:6px;margin-top:5px}.visage img{width:min(52px,14vw)}.visage span{font-size:12px}
+.face{font-size:14px}.face th{padding:1px 7px}.face td{padding:1px 0}.face .b i{height:8px}#lancer{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lancer>#modes,#lancer>#niveaux,#lancer>#salonEtat,#lancer>#commencer{grid-column:1/-1}#niveauDit{display:none}#niveauxListe{flex:1}#lancer #niveaux .btn{flex:1;padding:0 5px}#lancer .btn{min-height:46px;font-size:16px;padding:0 10px}
+#finPanneau{padding:34px 12px 12px}#finTete{gap:12px}#finTete p{font-size:14px}#fin .rang{display:grid;grid-template-columns:1fr 1fr;width:100%}#fin .rang .prim{grid-column:1/-1}#fin .btn{padding:0 8px;font-size:16px}
+#compte{top:258px}}
+@media (max-width:899px) and (max-height:700px){.cote .profil{display:none}.visage span{display:none}.face{font-size:13px;line-height:1.1}}
+@media (max-height:520px) and (min-width:560px){#choix{grid-template:"a t b" auto "l l l" auto/minmax(0,1fr) minmax(230px,320px) minmax(0,1fr);padding:16px 12px 8px;gap:6px 14px;align-items:end}.face{font-size:12px;line-height:1.05}.face .b i{height:6px}.cote .profil,.visage span{display:none}.visage img{width:44px}#lancer .btn{min-height:40px}#accueilTitre{padding-top:6px}#accueilTitre h1{font-size:28px}#accueilTitre p{display:none}#finPanneau{grid-template-columns:auto minmax(0,1fr);padding:16px 12px 8px}#fin .rang{grid-column:1/-1}#fin .btn{min-height:40px}#compte{top:56px}#compte b{font-size:54px}}
+</style>
+<section id="accueil" hidden aria-label="Choix des combattants">
+  <header id="accueilTitre"><h1>Duel</h1><p>Porte des Ginkgos</p><div class="rang"><button id="apprendre" class="btn" disabled>Premier duel ? Apprends en jouant</button><button id="reprendre" class="btn prim" hidden></button></div><div class="rang choixCorps" id="choixAccueil" role="group" aria-label="Quel corps physique utiliser"><span></span><button type="button" class="btn" data-corps="ancien">Ancien corps</button><button type="button" class="btn" data-corps="nouveau">Nouveau corps</button></div></header>
+  <button id="accueilSon" class="btn" aria-pressed="false">Couper le son</button>
+  <div id="regles" hidden><h2>Comment jouer</h2>
+    <ol><li>Le temps est figé. Écris ce que ton personnage tente : <b>« Je cours vers lui et je le frappe au ventre. »</b></li>
+    <li>Un double bleu, que l'adversaire ne voit pas, montre ce qui se passerait. Corrige, ou valide.</li>
+    <li>Le temps repart, et le jeu s'arrête de lui-même dès qu'un choix compte : quelqu'un arrive à portée, un coup va toucher, une main se tend. Celui que cela concerne a tout son temps pour répondre, ou laisse faire.</li></ol>
+    <p>Rien n'est garanti : tu déclares une tentative, la physique décide. Le duel se termine quand l'un des deux meurt (sa tête, sa poitrine ou son ventre ne tient plus) ou abandonne. Perdre connaissance ne fait pas perdre.</p></div>
+  <div id="choix">
+    <div class="cote g"><p class="joueur" id="joueur-0">Joueur 1</p><h2 id="choixNom-0"></h2><p class="dons" id="choixElements-0"></p><p class="profil" id="choixProfil-0"></p><div class="visages" id="visages-0" role="radiogroup" aria-label="Combattant du joueur 1"></div></div>
+    <table class="face" id="ecarts" aria-label="Les deux fiches, de 1 à 10"></table>
+    <div class="cote d"><p class="joueur" id="joueur-1">Joueur 2</p><h2 id="choixNom-1"></h2><p class="dons" id="choixElements-1"></p><p class="profil" id="choixProfil-1"></p><div class="visages" id="visages-1" role="radiogroup" aria-label="Combattant du joueur 2"></div></div>
+    <div id="lancer"><p id="salonEtat" hidden aria-live="polite"></p><div id="modes"><span id="contre">Contre</span><div role="radiogroup" aria-labelledby="contre"><button id="mode-ici" class="btn" role="radio">Un ami, ici</button><button id="mode-seul" class="btn" role="radio">L'ordinateur</button></div><button id="adistance" class="btn" disabled>Un ami, à distance</button></div><div id="niveaux" hidden><span id="niveauMot">Niveau</span><div id="niveauxListe" role="radiogroup" aria-labelledby="niveauMot" aria-describedby="niveauDit"></div><p id="niveauDit"></p></div><button id="commencer" class="btn prim" disabled>Chargement du moteur physique… <kbd>Entrée</kbd></button><button id="commentJouer" class="btn" aria-expanded="false" aria-controls="regles">Comment jouer</button><button id="accueilCombat" class="btn">Ouvrir un combat</button><button id="ouvrirAtelier" class="btn" disabled>Salle d'essai</button><button id="ouvrirLabo" class="btn" disabled>S'entraîner</button></div>
+  </div>
+</section>
+<style>
+#atelier{position:absolute;z-index:7;left:0;top:0;bottom:0;width:min(330px,34vw);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--voile);border-right:1px solid var(--trait)}
+#atelier>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 10px}#atelier h2{margin:0;font:700 22px/1.1 var(--titre)}
+#atelierReglages{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:0 16px 12px;border-bottom:1px solid var(--trait)}#atelierReglages label,#atelierDefenses label{color:var(--doux);font-size:15px}#atelierDefenses{display:contents}#atelier select{width:100%;min-height:36px;padding:0 8px;background:#0e0b14;border:1px solid var(--trait)}#atelier select:disabled{opacity:.45}
+#atelierListe{overflow-y:auto;padding:6px 16px 14px;overscroll-behavior:contain}#atelierListe h3{margin:12px 0 6px;font:600 15px/1.2 var(--ui);color:var(--or)}.grappe{display:grid;gap:2px}
+.essai{min-height:36px;padding:5px 10px;border:0;border-left:3px solid transparent;background:none;text-align:left;cursor:pointer;font-size:16px}.essai:hover{background:#ffffff14}.essai.on{border-left-color:var(--ciel);background:#7cc9ff24;font-weight:600}
+#atelierDit{padding:12px 16px 14px;border-top:1px solid var(--trait);display:grid;gap:8px}#atelierDit p{margin:0;font-size:15px;line-height:1.4}#atelierTitre{font-weight:600}#atelierQuoi{color:var(--doux)}#atelierResultat{min-height:2.8em;color:var(--or);font-weight:600}#atelierDit .rang{display:flex;gap:8px;flex-wrap:wrap}#atelierDit .btn{min-height:40px}#atelierRejouer{flex:1}
+@media (max-width:760px){#atelier{right:0;top:auto;width:auto;height:47vh;border-right:0;border-top:1px solid var(--trait);grid-template-rows:auto auto minmax(0,1fr) auto}#atelier>header{padding:8px 12px 6px}#atelier h2{font-size:18px}#atelierReglages{grid-template-columns:1fr 1fr;gap:5px 8px;padding:0 12px 8px}#atelierReglages label{display:none}#atelierListe{padding:0 12px 8px}#atelierDit{padding:8px 12px 10px;gap:4px}#atelierTitre,#atelierQuoi{display:none}#atelierResultat{min-height:1.4em}#atelierCamera{display:none}}
+</style>
+<section id="atelier" hidden aria-label="Salle d'essai">
+  <header><h2>Salle d'essai</h2><button id="atelierQuitter" class="btn">Quitter</button></header>
+  <div id="atelierReglages"><div id="atelierDefenses"><label for="atelierDefense">L'autre</label><select id="atelierDefense"></select><label for="atelierMoment">Quand</label><select id="atelierMoment" aria-label="Moment de la défense"></select></div><label for="atelierEnergie">Énergie</label><select id="atelierEnergie"></select><label for="atelierVitesse">Temps</label><select id="atelierVitesse"></select></div>
+  <div id="atelierListe"></div>
+  <div id="atelierDit"><p id="atelierTitre"></p><p id="atelierQuoi"></p><p id="atelierResultat" aria-live="polite"></p><div class="rang"><button id="atelierRejouer" class="btn prim">Rejouer</button><button id="atelierCamera" class="btn">Caméra : de profil</button></div></div>
+</section>
+<style>
+/* La salle d'entraînement : à gauche ce que l'on demande, à droite ce que le corps fait, en bas le temps. */
+#labo{position:absolute;inset:0;z-index:7;pointer-events:none;display:grid;grid-template:minmax(0,1fr) auto/340px minmax(0,1fr) 300px;grid-template-areas:"dire . voir" "dire temps voir"}#labo>*{pointer-events:auto}
+#laboDire,#laboVoir{background:var(--voile);display:grid;align-content:start;overflow:hidden}#laboDire{grid-area:dire;border-right:1px solid var(--trait);grid-template-rows:auto auto auto minmax(0,1fr) auto}#laboVoir{grid-area:voir;border-left:1px solid var(--trait);overflow-y:auto;padding:14px 16px;gap:16px}
+#laboDire>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px 10px}#labo h2{margin:0;font:700 22px/1.1 var(--titre)}#labo h3{margin:0 0 6px;font:600 15px/1.2 var(--ui);color:var(--or)}#labo .btn{min-height:38px}
+#laboPhraseF{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:0 16px 10px}#laboPhrase{min-height:42px;max-height:120px;padding:9px 10px;border:1px solid var(--trait);background:#0e0b14;resize:none;line-height:1.35}
+#laboLecture{padding:0 16px 12px;border-bottom:1px solid var(--trait);max-height:32vh;overflow-y:auto;display:grid;gap:7px;font-size:15px;line-height:1.35}#laboLecture:empty{padding:0;border:0}#laboLecture dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}#laboLecture dt{color:var(--doux)}#laboLecture dd{margin:0}#laboLecture .manque{color:var(--rouge)}
+#laboListe{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 14px}#laboListe details{border-bottom:1px solid var(--trait)}#laboListe summary{cursor:pointer;padding:9px 0;font-weight:600;display:flex;justify-content:space-between}#laboListe summary::-webkit-details-marker{display:none}#laboListe summary span{color:var(--doux);font-weight:500}.fiches{display:grid;gap:2px;padding-bottom:8px}
+#laboFiche{border-top:1px solid var(--trait);padding:12px 16px 14px;display:grid;gap:9px}#laboParams{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:15px;max-height:26vh;overflow-y:auto}#laboParams label{color:var(--doux)}#laboParams select,#laboParams input{width:100%}#laboParams select{grid-column:2/4;min-height:34px;padding:0 8px;background:#0e0b14;border:1px solid var(--trait)}#laboParams output{min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}#labo .rang{display:flex;gap:8px;flex-wrap:wrap}#laboFaire{flex:1}
+#laboSuite{display:grid;gap:7px}#laboSuite ol{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:5px}#laboSuite li button{border:1px solid var(--trait);background:#ffffff10;padding:4px 9px;font-size:14px;cursor:pointer}#laboSuite li.avec button{border-color:var(--ciel)}
+#laboTemps{grid-area:temps;justify-self:center;margin:0 10px 14px;padding:8px 10px;background:var(--voile);border:1px solid var(--trait);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}#laboTemps select{min-height:38px;padding:0 8px;background:#0e0b14;border:1px solid var(--trait)}
+#laboEtapes{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:15px}#laboEtapes li{padding:3px 0 3px 12px;border-left:3px solid var(--trait);color:var(--doux)}#laboEtapes li.fait{border-color:var(--vert);color:var(--encre)}#laboEtapes li.ici{border-color:var(--ciel);color:var(--encre);font-weight:600}
+.laboLigne{display:grid;grid-template-columns:7.4em minmax(0,1fr) 3.4em;gap:8px;align-items:center;font-size:14px;line-height:1.5}.laboLigne i{height:6px;background:#ffffff1c;position:relative;display:block}.laboLigne i b{position:absolute;inset:0 auto 0 0;background:var(--ciel);display:block}.laboLigne u{text-decoration:none;text-align:right;font-variant-numeric:tabular-nums}
+#laboAngles table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}#laboAngles th{text-align:left;font-weight:500;color:var(--doux);padding:1px 0}#laboAngles td{text-align:right;padding:1px 0}#laboBilan{display:grid;gap:4px;font-size:15px}#laboBilan p{margin:0}#laboBilan .oui::before{content:"✓ ";color:var(--vert)}#laboBilan .non::before{content:"✗ ";color:var(--rouge)}#laboVoir label.case{display:flex;gap:8px;align-items:center;font-size:15px;min-height:30px}
+#laboOnglets,#laboRetour{display:none}body.labo #ouvrirOutils,body.labo #tiroir{display:none!important}
+@media (max-width:900px){#labo{grid-template:minmax(0,1fr) auto min(48vh,430px)/minmax(0,1fr);grid-template-areas:"." "temps" "dire"}#laboDire,#laboVoir{grid-area:dire;border:0;border-top:1px solid var(--trait)}#labo[data-vue=dire] #laboVoir,#labo[data-vue=voir] #laboDire{display:none}#laboDire{grid-template-rows:auto auto auto minmax(0,1fr) auto;overflow-y:auto}#laboDire>header{padding:8px 12px 6px}#labo h2{font-size:18px}#laboPhraseF{padding:0 12px 8px}#laboLecture,#laboListe,#laboFiche{padding-left:12px;padding-right:12px}#laboLecture{max-height:none}#laboListe{overflow:visible}#labo[data-fiche] #laboListe{display:none}#laboFiche{border-top:0;padding-top:8px;padding-bottom:8px}#laboParams{max-height:none;overflow:visible}#laboRetour{display:inline-block}#laboTemps{margin:0 6px 6px;padding:5px;gap:5px}#laboTemps .btn,#laboTemps select{min-height:36px;padding:0 9px;font-size:14px}#laboOnglets{display:contents}#laboVoir{padding:10px 12px;gap:12px}.large{display:none}}
+</style>
+<section id="labo" hidden data-vue="dire" aria-label="Salle d'entraînement">
+  <div id="laboDire">
+    <header><h2>Entraînement</h2><button id="laboQuitter" class="btn">Quitter</button></header>
+    <form id="laboPhraseF"><textarea id="laboPhrase" rows="1" aria-label="Décris un mouvement" placeholder="Je m'assois, puis je salue de la main"></textarea><button class="btn prim">Faire</button></form>
+    <div id="laboLecture" aria-live="polite"></div>
+    <div id="laboListe"></div>
+    <div id="laboFiche" hidden><button id="laboRetour" class="btn">Toute la bibliothèque</button><h3 id="laboTitre"></h3><div id="laboParams"></div><div class="rang"><button id="laboFaire" class="btn prim">Faire</button><button id="laboPuis" class="btn">Puis…</button><button id="laboAvec" class="btn">En même temps</button></div>
+      <div id="laboSuite" hidden><ol id="laboSuiteL" aria-label="La suite préparée"></ol><div class="rang"><button id="laboJouer" class="btn prim">Jouer la suite</button><button id="laboVider" class="btn">Vider</button></div></div></div>
+  </div>
+  <div id="laboTemps"><span id="laboOnglets"><button id="laboVoirB" class="btn" aria-pressed="false">Observer</button></span><button id="laboPause" class="btn">Pause</button><button id="laboPas" class="btn" disabled title="Avancer d'une image">Image par image</button><select id="laboVitesse" aria-label="Vitesse du temps"><option value="1">Vitesse réelle</option><option value="0.5">Ralenti</option><option value="0.25">Très lent</option><option value="0.1">Au dixième</option></select><button id="laboRefaire" class="btn" disabled>Refaire</button><button id="laboRevoir" class="btn" disabled>Revoir</button><button id="laboBousculer" class="btn">Bousculer</button><button id="laboPlace" class="btn">Remettre en place</button></div>
+  <aside id="laboVoir" aria-label="Ce que fait le corps">
+    <div><h3 id="laboMouv">Debout, prêt</h3><ol id="laboEtapes"></ol></div>
+    <div id="laboBilan"></div>
+    <div><h3>Ce qui le porte</h3><div id="laboAppuis"></div></div>
+    <div id="laboAngles"><h3>Articulations, en degrés</h3><table><thead><tr><th></th><td>gauche</td><td>droite</td></tr></thead><tbody id="laboAnglesL"></tbody></table></div>
+    <div><h3>Montrer</h3><label class="case"><input type="checkbox" id="laboEquilibre" checked> Centre de gravité et surface d'appui</label><label class="case"><input type="checkbox" id="laboFormes"> Corps physique</label></div>
+  </aside>
+</section>
+<section id="fin" hidden aria-label="Fin du duel">
+  <div id="finPanneau">
+    <div id="finTete"><img id="finVisage" alt="" hidden><div><h2 id="finNom"></h2><p id="finRaison"></p></div></div>
+    <table class="face"><thead><tr><td class="v" colspan="2" id="finCol-0" style="text-align:right"></td><th></th><td class="v" colspan="2" id="finCol-1"></td></tr></thead><tbody id="finChiffres"></tbody></table>
+    <p id="finLien" hidden aria-live="polite"></p>
+    <div class="rang"><button id="revanche" class="btn prim">Revanche</button><button id="finRevoir" class="btn">Revoir le combat</button><button id="changer" class="btn">Changer de combattants</button><button id="finEnregistrer" class="btn">Enregistrer le combat</button><button id="finHistoire" class="btn" title="L'histoire du combat, à coller où tu veux">Copier l'histoire</button></div>
+  </div>
+</section>
+<section id="salon" hidden aria-label="Jouer à deux, à distance">
+  <h2>Jouer à deux, à distance</h2>
+  <div data-salon="debut"><p>Chacun joue sur son ordinateur, avec le même fichier du jeu. L'un invite, l'autre rejoint. Vous vous envoyez deux codes, par la messagerie de votre choix.</p>
+    <div class="rang"><button id="salonInviter" class="btn prim">Inviter un ami</button><button id="salonRejoindre" class="btn">J'ai reçu un code</button></div></div>
+  <div data-salon="serveur" hidden><p>Chacun joue sur son ordinateur. Crée une partie et donne son code à ton ami, ou entre celui qu'il t'a donné.</p>
+    <div class="rang"><button id="partieCreer" class="btn prim">Créer une partie</button></div><div class="code"><input id="codeAmi" class="lettres" maxlength="5" size="6" placeholder="Code" aria-label="Le code donné par ton ami" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="partieRejoindre" class="btn">Rejoindre</button></div></div>
+  <div data-salon="serveur-attente" hidden><p>Donne ce code à ton ami. Le salon s'ouvrira dès qu'il sera là.</p><p id="codePartie" class="lettres grand"></p><label for="lienPartie">Ou envoie-lui ce lien.</label><div class="code"><input id="lienPartie" readonly><button id="copierLien" class="btn">Copier</button></div></div>
+  <div data-salon="attente" hidden><p>Un instant…</p></div>
+  <div data-salon="inviter" hidden><ol><li><label for="codeInvitation">Envoie ce code à ton ami.</label><div class="code"><textarea id="codeInvitation" rows="3" readonly></textarea><button id="copierInvitation" class="btn">Copier</button></div></li>
+    <li><label for="reponseRecue">Colle ici le code qu'il te renvoie.</label><div class="code"><textarea id="reponseRecue" rows="3" spellcheck="false" autocomplete="off"></textarea><button id="salonRelier" class="btn prim">Relier</button></div></li></ol><p class="petit">Garde cette page ouverte pendant ce temps : le code ne marche qu'avec elle.</p></div>
+  <div data-salon="rejoindre" hidden><label for="codeRecu">Colle ici le code de ton ami.</label><div class="code"><textarea id="codeRecu" rows="3" spellcheck="false" autocomplete="off"></textarea><button id="salonContinuer" class="btn prim">Continuer</button></div></div>
+  <div data-salon="repondre" hidden><label for="codeReponse">Renvoie-lui ce code. Le salon s'ouvrira dès qu'il l'aura collé.</label><div class="code"><textarea id="codeReponse" rows="3" readonly></textarea><button id="copierReponse" class="btn">Copier</button></div></div>
+  <div data-salon="impossible" hidden><p>Ce navigateur ne sait pas relier deux ordinateurs. Essaie avec une version récente de Chrome, Edge ou Firefox.</p></div>
+  <p id="salonDit" hidden aria-live="polite"></p>
+  <div class="rang"><button id="salonFermer" class="btn">Fermer</button></div>
+</section>
+<div id="progres" hidden role="status"><p id="progresDit"></p></div>
+<div id="coupure" hidden role="alert"><p id="coupureDit"></p><div class="rang"><button id="coupureReprendre" class="btn prim" hidden></button><button id="coupureQuitter" class="btn">Quitter la partie à distance</button></div></div>
+<dialog id="dlgCombats" aria-labelledby="dlgCombatsTitre"><h2 id="dlgCombatsTitre">Tes derniers combats</h2><p>Les huit derniers duels terminés, gardés sur cet appareil.</p><div id="combatsListe"></div><div class="rang"><button id="combatsFichier" class="btn">Ouvrir un fichier</button><button id="combatsEffacer" class="btn">Effacer la liste</button><button id="combatsFermer" class="btn prim">Fermer</button></div></dialog>
+<dialog id="dlgAbandon" aria-labelledby="dlgTitre"><h2 id="dlgTitre">Abandonner le duel ?</h2><p>Celui qui abandonne perd aussitôt.</p><div class="rang"><button id="abandonNon" class="btn prim">Continuer le duel</button><button id="abandon-0" class="btn"></button><button id="abandon-1" class="btn"></button></div></dialog>
+
+<script type="text/plain" id="f-jolt">@@JOLT@@</script>
+<script type="text/plain" id="f-fil">@@FIL@@</script>
+<script>
+(() => { const lire = id => document.getElementById(id).textContent, F = self.fichiersDuDuel = {};
+  const deplier = async t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }, adresse = s => URL.createObjectURL(new Blob([s], { type: 'text/javascript' }));
+  F.pret = (async () => { const [jolt, fil] = await Promise.all([deplier(lire('f-jolt')), deplier(lire('f-fil'))]); const s = document.createElement('script'); s.textContent = jolt; document.head.append(s); s.remove(); F.fil = adresse('self.CORPS_ANCIEN = ' + !!self.CORPS_ANCIEN + ';\n' + jolt + '\nself.JoltDuFichier = JoltDuFichier;\n' + fil); for (const id of ['f-jolt', 'f-fil']) document.getElementById(id).textContent = ''; })(); F.fil = 'à venir'; })();
+</script>
+<script type="module">@@JEU@@</script>
+</body>
+</html>
