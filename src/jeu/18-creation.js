@@ -140,7 +140,7 @@ function compoPartition(c, C, m) {
     if (e.frappe) {
       const [, place] = COMPO_FRAPPES[e.frappe.membre];
       if (C.adv) {
-        x.jusqua = place;
+        x.jusqua = e.frappe.zone === "tete" && /^pied/.test(e.frappe.membre) ? 0.76 : place;
         x.max = 1.6;
         /^coude/.test(e.frappe.membre) || (x.vise = { membre: e.frappe.membre, os: os[e.frappe.zone], dedans: 0.05 });
       }

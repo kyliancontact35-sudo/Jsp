@@ -66,7 +66,7 @@ function dicteeMorceau(brut, avant) {
     if (F && (COMPO_FAMILLES.includes(F.famille) || ["dash_ombre", "concentrer", "relacher"].includes(F.id))) return ((r.fiche = { id: x.id, params: x.params }), r.touche.add("fiche"), r);
   }
   // frapper
-  const coupDe = /\b(?:frapp\w*|coups?|donn\w*|tap\w*|cogn\w*|directs?|crochets?|uppercuts?|percut\w*|envoi\w*|decoch\w*|jabs?|kick|assen\w*|heurt\w*)\b/.test(e) && !/\bfrapp\w* (?:dans )?(?:ses|des|les) mains\b/.test(e) && !/\bd'un coup\b(?!.*\b(?:poing|pied|genou|coude)\b)/.test(e);
+  const coupDe = (/^(?:puis |et |il |un |du |le |avec (?:le|son) )*(?:poing|pied|genou|coude|talon) (?:droit|gauche)\b.*\b(?:au|a la|aux|dans|sur|en plein) /.test(e) && !/\b(?:lev\w*|pos\w*|sol)\b/.test(e)) || /\b(?:frapp\w*|coups?|donn\w*|tap\w*|cogn\w*|directs?|crochets?|uppercuts?|percut\w*|envoi\w*|decoch\w*|jabs?|kick|assen\w*|heurt\w*)\b/.test(e) && !/\bfrapp\w* (?:dans )?(?:ses|des|les) mains\b/.test(e) && !/\bd'un coup\b(?!.*\b(?:poing|pied|genou|coude)\b)/.test(e);
   if (coupDe) {
     const membre = /\b(?:pieds?|jambes?|kick|tibia|talon)\b/.test(e) ? "pied" : /\bgenoux?\b(?!.*\b(?:dans|au|sur) (?:le |son )?genou)/.test(e) && !/\b(?:poing|main)\b/.test(e) ? "genou" : /\bcoudes?\b/.test(e) ? "coude" : "main",
       c = dicteeMembre(e, "poing|main|pied|jambe|genou|coude|direct|crochet|uppercut|jab")[0],
@@ -84,11 +84,13 @@ function dicteeMorceau(brut, avant) {
       tronc("buste", { penche: upper ? -4 : 9, tourne: 32 * s, incline: 0 });
       r.arme = { bras: { [c]: { leve: 40, vers: crochet ? 74 : upper ? 150 : 14, coude: crochet ? 90 : upper ? 70 : 130, tourne: 0 }, [autre(c)]: { leve: 60, vers: 4, coude: 100, tourne: 8 } }, buste: { penche: upper ? 24 : 7, tourne: -28 * s, incline: 0 } };
     } else {
-      const circ = /\b(?:circulaire|fouett\w*|mawashi|balay\w*)\b/.test(e);
+      const circ = /\b(?:circulaire|fouett\w*|mawashi|balay\w*)\b/.test(e) || (membre === "pied" && zone === "tete" && !/\b(?:directs?|de face|frontal|tout droit)\b/.test(e)),
+        // à la tête, le genou monte haut sur le côté et le buste s'efface : la jambe passe par-dessus la garde
+        haut = circ && zone === "tete";
       pose("jambes", [c], membre === "genou" ? { leve: 104, genou: 122, ecarte: 4, pointe: 26, plat: false } : { leve: zone === "tete" ? 122 : zone === "jambe" ? 46 : 90, ecarte: circ ? 34 : 4, genou: 6, pointe: circ ? 34 : -16, plat: false });
       pose("jambes", [autre(c)], { leve: -6, genou: 12, ecarte: 4, tourne: 22 });
-      tronc("buste", { penche: membre === "genou" ? 6 : -14, tourne: circ ? -30 * s : -10 * s, incline: 0 });
-      r.arme = { jambes: { [c]: { leve: 86, genou: 118, ecarte: circ ? 30 : 4 }, [autre(c)]: { leve: 2, genou: 18, tourne: 16 } }, buste: { penche: 6, tourne: 0, incline: 0 } };
+      tronc("buste", { penche: membre === "genou" ? 6 : -14, tourne: circ ? -30 * s : -10 * s, incline: haut ? 20 * s : 0 });
+      r.arme = { jambes: { [c]: haut ? { leve: 100, genou: 104, ecarte: 52, tourne: -45 } : { leve: 86, genou: 118, ecarte: circ ? 30 : 4 }, [autre(c)]: { leve: 2, genou: 18, tourne: 16 } }, buste: { penche: haut ? -4 : 6, tourne: haut ? 14 * s : 0, incline: haut ? 16 * s : 0 } };
     }
   }
   // tout le corps
