@@ -810,12 +810,12 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
       const f = U.tourner(q, [0, 0, 1]);
       return Math.atan2(f[0], f[2]);
     },
-    sain = () =>
+    sain = (enRoute = false) =>
       m.debout !== false &&
       !m.incapable &&
       !m.posture &&
       !m.pose_tenue &&
-      !m.mouv &&
+      (enRoute || !m.mouv) &&
       !m.tenu &&
       !m.gestes?.etat &&
       (m.tonus ?? 1) > 0.2 &&
@@ -876,7 +876,8 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
       if (!but || !sain() || (but.frein && !but.pivote)) return false;
       partir();
     }
-    if (!sain()) return (quitter(), false);
+    // pris en pleine course par un autre geste, il freine d'abord
+    if (!sain(Math.hypot(...L.v) > 0.6)) return (quitter(), false);
     L.t += dt;
     const ici = m.lire();
     if (L.avant) {

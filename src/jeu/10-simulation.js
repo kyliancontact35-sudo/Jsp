@@ -16628,7 +16628,7 @@ function qE(e, t, n) {
           continue;
         }
         if (S?.perso && C?.sol) {
-          if (S.perso.m.guide && !C.structure) {
+          if (!C.structure && (S.perso.m.guide || (S.perso.m.foulee?.etat && /^(pied|tibia)/.test(a(S))))) {
             r.noter(h, "blessures", "appui voulu");
             continue;
           }
@@ -16862,8 +16862,17 @@ function $E(e) {
         r[b] = 1;
         continue;
       }
-      s.some((M) => HE.some((y) => XE(M, [c, g + y, h], Xb))) && (r[b] = 1);
     }
+  for (const M of s) {
+    const y = M.forme,
+      m = Xb + 0.05 + (y.t ? Math.hypot(...y.t) : y.points ? Math.max(...y.points.map((d) => Math.hypot(...d))) : Math.hypot(y.r, y.h ?? 0)),
+      S = (d) => Math.max(0, Math.min(t - 1, Math.floor((d + e.demi) / jf)));
+    for (let p = S(M.pos[2] - m); p <= S(M.pos[2] + m); p++)
+      for (let d = S(M.pos[0] - m); d <= S(M.pos[0] + m); d++) {
+        const c = p * t + d;
+        r[c] || (HE.some((g) => XE(M, [i(d), n[c] + g, i(p)], Xb)) && (r[c] = 1));
+      }
+  }
   for (let p = 1; p < t - 1; p++)
     for (let d = 1; d < t - 1; d++) {
       const c = p * t + d;
@@ -17323,7 +17332,10 @@ function Du(e) {
     [n, r] = t.departs;
   ((n.cap ??= Math.atan2(r.x - n.x, r.z - n.z)),
     (r.cap ??= Math.atan2(n.x - r.x, n.z - r.z)),
-    (t.hauteurSol = ew(t.solides.filter((s) => s.praticable))));
+    (t.hauteurSol = ew(
+      t.solides.filter((s) => s.praticable),
+      t.relief,
+    )));
   const i = t.demi - 0.7;
   return (
     (t.borner = t.solides.length
@@ -17335,26 +17347,26 @@ function Du(e) {
     t
   );
 }
-function ew(e) {
+function ew(e, relief = null) {
   const t = e.map((n) => {
     if (n.pente) {
       const { x0: f, x1: p, z0: d, z1: c, h } = n.pente;
-      return (g, b) => (g < f || g > p || b < d || b > c ? 0 : (h * (p - g)) / (p - f));
+      return (g, b) => (g < f || g > p || b < d || b > c ? -99 : (h * (p - g)) / (p - f));
     }
     if (n.butte) {
       const f = n.butte;
       return (p, d) => {
         const c = Math.hypot(p - f.x, d - f.z);
-        return c >= f.bas ? 0 : c <= f.haut ? f.h : (f.h * (f.bas - c)) / (f.bas - f.haut);
+        return c >= f.bas ? -99 : c <= f.haut ? f.h : (f.base ?? 0) + ((f.h - (f.base ?? 0)) * (f.bas - c)) / (f.bas - f.haut);
       };
     }
     const [r, i, s] = n.forme.t,
       [a, o, l] = n.pos,
       u = o + i;
-    return (f, p) => (Math.abs(f - a) <= r && Math.abs(p - l) <= s ? u : 0);
+    return (f, p) => (Math.abs(f - a) <= r && Math.abs(p - l) <= s ? u : -99);
   });
   return (n, r) => {
-    let i = 0;
+    let i = relief ? relief.lire(n, r) : 0;
     for (const s of t) {
       const a = s(n, r);
       a > i && (i = a);
@@ -17365,7 +17377,8 @@ function ew(e) {
 var Yb = new Map();
 function tw(e, t) {
   const n = Du(t);
-  ((e.hauteurSol = n.hauteurSol), (e.demiArene = n.demi));
+  ((e.hauteurSol = n.hauteurSol), (e.demiArene = n.demi), (e.eau = n.eau ?? null));
+  n.relief && poserRelief(e, n.relief);
   const r = Yb.get(t) || Yb.set(t, $E(n)).get(t);
   e.trouverChemin = (s, a, o = null, l = 0) => Wb(r, s, a, WE(e, o), l, ms.nouveau);
   for (const s of n.solides)
@@ -18108,7 +18121,7 @@ var aw = new Set(Qc.map((e) => e.id)),
   Ya = ["devant", "gauche", "droite", "derriere"],
   Q0 = ["caisse", "tonneau", "rocher", "baton", "brique", "plus_proche"],
   oM = 5,
-  Vf = 30,
+  Vf = 60,
   Uu = (e) => typeof e == "number" && Number.isFinite(e),
   Wl = (e) => Array.isArray(e) && e.length === 2 && e.every(Uu) && Math.abs(e[0]) <= Vf && Math.abs(e[1]) <= Vf,
   uw = (e) => Array.isArray(e) && e.length === 4 && e.every(Uu) && Math.abs(Math.hypot(...e) - 1) < 0.001;

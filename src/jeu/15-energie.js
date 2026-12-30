@@ -249,7 +249,8 @@ var ENERGIE_FICHES = (() => {
       return C.m.cvParoi;
     },
     auPied = (suite) => (p) => [
-      { nom: "aller au pied du mur", aller: (C) => { const w = paroi(C); return w ? { x: w.devant[0], z: w.devant[1], course: w.d > 2.5, face: Math.atan2(-w.n[0], -w.n[2]) } : null; }, duree: 0.01 },
+      { nom: "rejoindre le mur", aller: (C) => { const w = paroi(C); return w && w.d > 4 ? { x: w.devant[0] + w.n[0] * 1.5, z: w.devant[1] + w.n[2] * 1.5, course: true, face: Math.atan2(-w.n[0], -w.n[2]) } : w && { x: C.m.lire()[0].p[0], z: C.m.lire()[0].p[2] }; }, duree: 0.01 },
+      { nom: "se placer à son pied", aller: (C) => { const w = paroi(C); return w ? { x: w.devant[0], z: w.devant[1], face: Math.atan2(-w.n[0], -w.n[2]) } : null; }, duree: 0.01 },
       ...suite(p),
     ],
     surMur = (o) => {
