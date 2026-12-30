@@ -109,8 +109,11 @@ function lieuKamikochi() {
   // le pont suspendu : un tablier de planches, des marches, quatre poteaux, deux garde-corps
   n("pont", "tablier", Gr(P.large * 2, 0.16, P.demiL * 2), [P.x, P.h - 0.08, zP], "bois", { praticable: true });
   for (const s of [-1, 1]) {
-    const bas = sol(P.x, zP + s * (P.demiL + 3.2)),
-      N = Math.max(3, Math.ceil((P.h - bas) / 0.2) - 1);
+    // autant de marches de 20 cm au plus qu'il en faut pour rejoindre le sol là où elles finissent
+    const pied = (N) => Math.min(...[-1, 0, 1].map((c) => sol(P.x + c * P.large * 0.8, zP + s * (P.demiL + 0.42 * N + 0.15))));
+    let N = 3;
+    for (; N < 9 && (P.h - pied(N)) / (N + 1) > 0.195; ) N++;
+    const bas = pied(N);
     for (let k = 1; k <= N; k++) {
       const haut = P.h - ((P.h - bas) * k) / (N + 1);
       n("marche", "marchePont", Gr(P.large * 2, haut - bas + 0.5, 0.42), [P.x, (haut + bas - 0.5) / 2, zP + s * (P.demiL + 0.21 + 0.42 * (k - 1))], "bois", { praticable: true });

@@ -16497,8 +16497,9 @@ var _s = {
     frappe_pied: 5,
     saisie: 3,
     projeter: 8,
-    marche_par_m: 1.2,
-    course_par_m: 2,
+    // l'arène fait 60 m : on la traverse en courant et l'on arrive essoufflé, pas évanoui
+    marche_par_m: 0.25,
+    course_par_m: 0.75,
     sauter: 6,
     saut_par_m: 1.5,
     esquiver: 5,
@@ -16532,7 +16533,7 @@ function qE(e, t, n) {
         g = h?.entite;
       if (g) {
         if (g.genre === "sol" || g.genre === "mur") return { sol: !0 };
-        if (g.genre === "structure") return { sol: !0, structure: g.nom };
+        if (g.genre === "structure") return { sol: !0, structure: g.nom, praticable: !!g.objet?.praticable };
         if (g.genre === "boule") return { objet: !0, nom: "Boule" };
         if (g.genre === "projectile") return { projectile: !0 };
         if (g.genre === "decor") return { objet: !0, nom: (g.objet.label || "objet").replace(/^./, (b) => b.toUpperCase()) };
@@ -16632,7 +16633,8 @@ function qE(e, t, n) {
           continue;
         }
         if (S?.perso && C?.sol) {
-          if (!C.structure && (S.perso.m.guide || (S.perso.m.foulee?.etat && /^(pied|tibia)/.test(a(S))))) {
+          // une marche, un tablier de pont, une pierre plate : c'est du sol, le pied qui s'y pose ne se blesse pas
+          if ((!C.structure && S.perso.m.guide) || ((!C.structure || C.praticable) && (S.perso.m.guide || S.perso.m.foulee?.etat) && /^(pied|tibia)/.test(a(S)))) {
             r.noter(h, "blessures", "appui voulu");
             continue;
           }
@@ -16695,7 +16697,8 @@ function qE(e, t, n) {
         const b = h.m.lire()[0].p;
         (h.dernierePos && h.m.marche
           ? (h.endurance = Math.max(
-              0,
+              // courir seul essouffle et ralentit, sans jamais faire tomber
+              Math.min(h.endurance, 8),
               h.endurance - Math.hypot(b[0] - h.dernierePos[0], b[2] - h.dernierePos[2]) * (h.m.marche.course ? _s.course_par_m : _s.marche_par_m),
             ))
           : !h.m.marche && !h.incapable && (h.endurance = Math.min(100, h.endurance + (c * 0.6 * h.stats.endurance) / 6)),
@@ -16718,6 +16721,7 @@ function qE(e, t, n) {
     (c.ko > 0 ? (g = 0.03) : c.etourdi > 0 && (g *= 0.55), c.mana < 1 && (g *= 0.8));
     const b = 1 - (c.zones.jambe_g + c.zones.jambe_d) / 250;
     for (const m of ["g", "d"]) c.m.jambes[m] = Math.max(0.12, 1 - c.zones["jambe_" + m] / 115);
+    c.m.haleine = Math.max(0.4, Math.min(1, 0.32 + h / 44));
     (c.m.regler({ tonus: g, equilibre: !c.epuise && c.ko <= 0 && b > 0.25 }),
       (c.m.vitesse = (0.7 + c.stats.vitesse * 0.05) * (c.etourdi > 0 ? 0.5 : c.souffle > 0 ? 0.6 : 1) * (c.mana < 1 ? 0.7 : 1)));
     for (const m of ["bras_g", "bras_d", "jambe_g", "jambe_d", "tete", "ventre", "torse"]) {
@@ -16924,9 +16928,19 @@ function $E(e) {
       const g = Math.hypot(c, h);
       g > 0.01 && ((l[p * t + d] = c / g), (u[p * t + d] = h / g));
     }
-  return { n: t, haut: n, plein: r, large: o, bx: l, bz: u, pos: i, indice: (p) => Math.max(0, Math.min(t - 1, Math.floor((p + e.demi) / jf))) };
+  // là où l'on aurait de l'eau jusqu'aux cuisses : on passe à gué s'il le faut, mais un pont proche vaut mieux
+  let gue = null;
+  if (e.eau) {
+    gue = new Uint8Array(t * t);
+    for (let p = 0; p < t; p++)
+      for (let d = 0; d < t; d++) {
+        const s = e.eau(i(d), i(p));
+        s !== null && s - n[p * t + d] > 0.35 && (gue[p * t + d] = 1);
+      }
+  }
+  return { n: t, haut: n, plein: r, large: o, gue, bx: l, bz: u, pos: i, indice: (p) => Math.max(0, Math.min(t - 1, Math.floor((p + e.demi) / jf))) };
 }
-function Wb(e, t, n, r = [], i = 0, s = !1) {
+function Wb(e, t, n, r = [], i = 0, s = !1, gue = null) {
   const { n: a, haut: o, plein: l, large: u, bx: f, bz: p, pos: d, indice: c } = e,
     h = (N, q, k) => (s || i >= kf) && (f[N] || p[N]) && Math.abs(f[N] * q + p[N] * k) < 0.6,
     g = new Uint8Array(i >= kf ? u : l);
@@ -16952,7 +16966,8 @@ function Wb(e, t, n, r = [], i = 0, s = !1) {
   }
   const b = (N) => c(N[1]) * a + c(N[0]),
     M = (N) => !g[b(N)],
-    y = (N, q) => {
+    // la ligne droite est-elle libre, sans plus d'eau que permis ?
+    y = (N, q, eau = 0) => {
       const k = Math.hypot(q[0] - N[0], q[1] - N[1]),
         W = Math.max(1, Math.ceil(k / 0.08));
       let V = o[b(N)],
@@ -16962,6 +16977,7 @@ function Wb(e, t, n, r = [], i = 0, s = !1) {
       for (let Z = 0; Z <= W; Z++) {
         const me = b([N[0] + ((q[0] - N[0]) * Z) / W, N[1] + ((q[1] - N[1]) * Z) / W]);
         if (g[me] || Math.abs(o[me] - V) > V0 || (h(me, j, te) && ++oe > 5)) return !1;
+        if (gue?.[me] && (eau -= k / W) < 0) return !1;
         V = o[me];
       }
       return !0;
@@ -17046,20 +17062,23 @@ function Wb(e, t, n, r = [], i = 0, s = !1) {
       const Z = te * a + j;
       if (g[Z] || D[Z] || Math.abs(o[Z] - o[N]) > V0 || (V && oe && (g[W * a + j] || g[te * a + k]))) continue;
       const me = V && oe ? 1.41421356 : 1,
-        B = E[N] + me * (h(Z, V / me, oe / me) ? 5 : 1);
+        B = E[N] + me * (h(Z, V / me, oe / me) ? 5 : gue?.[Z] ? 3 : 1);
       B < E[Z] - 1e-9 && ((E[Z] = B), (A[Z] = N), R([B + L(Z), Z]));
     }
   }
-  if (_ !== C && i >= kf) return Wb(e, t, n, r, 0.15, s);
+  if (_ !== C && i >= kf) return Wb(e, t, n, r, 0.15, s, gue);
   const z = [];
   for (let N = _; N >= 0; N = A[N]) z.push([d(N % a), d((N / a) | 0)]);
-  (z.reverse(), _ === C && M(n) && y(z.at(-1), n) && z.push(n.slice()));
+  (z.reverse(), _ === C && M(n) && y(z.at(-1), n, 1) && z.push(n.slice()));
+  // l'eau traversée depuis le départ, pour ne couper au plus court que là où l'on est déjà mouillé
+  const nage = [0];
+  for (let N = 1; N < z.length; N++) nage.push(nage[N - 1] + (gue?.[b(z[N])] ? Math.hypot(z[N][0] - z[N - 1][0], z[N][1] - z[N - 1][1]) : 0));
   const x = [];
   let T = M(t) ? t : z[0],
     O = 0;
   for (T !== t && x.push(T); O < z.length - 1;) {
     let N = z.length - 1;
-    for (; N > O + 1 && !y(T, z[N]);) N--;
+    for (; N > O + 1 && !y(T, z[N], nage[N] - nage[O] + (nage[N] > nage[O] ? 0.6 : 0));) N--;
     (x.push(z[N]), (T = z[N]), (O = N));
   }
   return x.length ? x : [z.at(-1)];
@@ -17384,7 +17403,7 @@ function tw(e, t) {
   ((e.hauteurSol = n.hauteurSol), (e.demiArene = n.demi), (e.eau = n.eau ?? null));
   n.relief && poserRelief(e, n.relief);
   const r = Yb.get(t) || Yb.set(t, $E(n)).get(t);
-  e.trouverChemin = (s, a, o = null, l = 0) => Wb(r, s, a, WE(e, o), l, ms.nouveau);
+  e.trouverChemin = (s, a, o = null, l = 0) => Wb(r, s, a, WE(e, o), l, ms.nouveau, o?.surEau || o?.concentre ? null : r.gue);
   for (const s of n.solides)
     s.corps = e.creerStructure({
       nom: s.nom,

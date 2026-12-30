@@ -823,6 +823,8 @@ function cvEquiper(m) {
 var FOULEE = {
   marche: 1.45,
   course: 5.6,
+  descente: 1.9,
+  montee: 2.8,
   elan: { marche: 5, course: 11 },
   frein: { marche: 3.2, course: 8.5 },
   tourne: 9,
@@ -833,7 +835,37 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
     jambe = { cuisse: cvNorme(cvMoins(os[Be.tibia_g].art.point, os[Be.cuisse_g].art.point)), tibia: cvNorme(cvMoins(os[Be.pied_g].art.point, os[Be.tibia_g].art.point)) },
     cheville = cvMoins(os[Be.pied_g].art.point, os[Be.pied_g].centre);
   let L = null;
-  const capDe = (q) => {
+  // le pied entier sur la marche : ni la pointe contre la suivante, ni le talon à cheval sur le bord
+  const poserSur = (q, A, P) => {
+    const sol = m.K.sol,
+      essai = (s) => {
+        const x = q[0] + A[0] * s,
+          z = q[1] + A[1] * s,
+          h = sol(x, z);
+        return Math.max(sol(x + A[0] * 0.18, z + A[1] * 0.18), sol(x - A[0] * 0.14, z - A[1] * 0.14)) - h < 0.07 ? [x, h, z] : null;
+      };
+    let bon = essai(0);
+    // une marche choisie en route reste choisie tant qu'elle est à portée
+    if (!bon || (P.marche !== null && Math.abs(bon[1] - P.marche) > 0.1)) {
+      let autre = null;
+      for (let s = 0.04; s <= 0.3 && !(autre && (P.marche === null || Math.abs(autre[1] - P.marche) < 0.1)); s += 0.04)
+        for (const c of [essai(s), essai(-s)]) if (c && (!autre || (P.marche !== null && Math.abs(c[1] - P.marche) < 0.1 && Math.abs(autre[1] - P.marche) > 0.1))) autre = c;
+      if (!bon || (autre && Math.abs(autre[1] - P.marche) < 0.1)) bon = autre ?? bon;
+      bon && (P.marche = bon[1]);
+    }
+    return bon ?? [q[0], sol(q[0], q[1]), q[1]];
+  };
+  // on regarde où l'on va mettre les pieds : on ralentit avant un escalier, surtout pour le descendre
+  const voirMarche = (dir, loin) => {
+      let h = monde.hauteurSol(L.p[0], L.p[1]);
+      for (let s = 0; s <= loin; s += 0.25) {
+        const suite = monde.hauteurSol(L.p[0] + dir[0] * (s + 0.5), L.p[1] + dir[1] * (s + 0.5));
+        if (Math.abs(h - suite) > 0.14) return Math.sqrt((h > suite ? FOULEE.descente : FOULEE.montee) ** 2 + 1.5 * FOULEE.frein.course * Math.max(0, s - 0.3));
+        h = monde.hauteurSol(L.p[0] + dir[0] * (s + 0.25), L.p[1] + dir[1] * (s + 0.25));
+      }
+      return 99;
+    },
+    capDe = (q) => {
       const f = U.tourner(q, [0, 0, 1]);
       return Math.atan2(f[0], f[2]);
     },
@@ -938,13 +970,16 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
       reste = d;
       for (let k = but.k; k < ch.length - 1; k++) reste += Math.hypot(ch[k + 1][0] - ch[k][0], ch[k + 1][1] - ch[k][1]);
       but.reste = reste;
+      // le but peut être hors d'atteinte (dans une balustrade, un rocher) : on s'arrête au bout du chemin
+      but.bout = ch[ch.length - 1];
       course = !!but.course || !!but.suspendue;
-      const vmax = (course ? FOULEE.course : FOULEE.marche) * vit * Math.min(1, 0.55 + (m.tonus ?? 1) * 0.6),
+      const vmax = (course ? FOULEE.course * (m.haleine ?? 1) : FOULEE.marche) * vit * Math.min(1, 0.55 + (m.tonus ?? 1) * 0.6),
         vf = Math.min(vmax, Math.sqrt(2 * (course ? FOULEE.frein.course : FOULEE.frein.marche) * Math.max(0, reste - 0.01)), d > 0.02 ? 9 : 0);
       if (d > 1e-3) {
         const dir = [(c[0] - L.p[0]) / d, (c[1] - L.p[1]) / d],
-          al = sp0 > 0.8 ? (L.v[0] * dir[0] + L.v[1] * dir[1]) / sp0 : 1;
-        vise = [dir[0] * vf * Math.max(0.3, al), dir[1] * vf * Math.max(0.3, al)];
+          al = sp0 > 0.8 ? (L.v[0] * dir[0] + L.v[1] * dir[1]) / sp0 : 1,
+          va = Math.min(vf, course && !m.mural ? voirMarche(dir, Math.min(d, 1 + (sp0 * sp0) / FOULEE.frein.course)) : 99);
+        vise = [dir[0] * va * Math.max(0.3, al), dir[1] * va * Math.max(0.3, al)];
         capVoulu = Math.atan2(dir[0], dir[1]);
       }
       if (but.pivote) capVoulu = capDe(m.pose[0]);
@@ -995,17 +1030,29 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
       } else {
         const u = (x - beta) / (1 - beta),
           tr = (1 - x) * T;
-        if (!P.vol) ((P.vol = true), (P.de = P.p.slice()), (P.capDe = P.cap), (P.tg0 = P.tangage));
+        if (!P.vol) ((P.vol = true), (P.marche = null), (P.vise = false), (P.de = P.p.slice()), (P.capDe = P.cap), (P.tg0 = P.tangage));
         // où poser ce pied : sous le passage du bassin, un peu devant
         let q = [L.p[0] + L.v[0] * (tr + beta * T * devant), L.p[1] + L.v[1] * (tr + beta * T * devant)];
         const capV = L.cap + L.w * Math.min(tr, 0.2);
-        if (but && reste < sp * (tr + beta * T * devant) + 0.02) q = but.dest.slice();
+        if (but && reste < sp * (tr + beta * T * devant) + 0.02) q = (but.bout ?? but.dest).slice();
         const A = [Math.sin(capV), Math.cos(capV)];
         q = [q[0] + A[1] * large * s, q[1] - A[0] * large * s];
-        P.vers = [q[0], m.K.sol(q[0], q[1]), q[1]];
+        // en fin de pas, la marche visée ne change plus
+        const vers = poserSur(q, A, P);
+        if (!P.vise || tr > 0.13 || Math.abs(vers[1] - P.vers[1]) < 0.05) P.vers = vers;
+        P.vise = true;
+        P.reste = tr;
         P.capVers = capV + s * 0.1 * (1 - R);
-        const w = u * u * (3 - 2 * u),
-          H = 0.05 + 0.05 * Math.min(1, sp / 1.4) + 0.2 * R + Math.max(0, P.vers[1] - P.de[1]) * 0.6 + Math.max(0, P.de[1] - P.vers[1]) * 0.3;
+        const w = u * u * (3 - 2 * u);
+        let H = 0.05 + 0.05 * Math.min(1, sp / 1.4) + 0.2 * R + Math.max(0, P.vers[1] - P.de[1]) * 0.6 + Math.max(0, P.de[1] - P.vers[1]) * 0.3;
+        // assez haut pour que la pointe passe au-dessus des marches et des pierres qui sont sur le trajet
+        for (const v of [0.2, 0.4, 0.6, 0.8]) {
+          const wv = v * v * (3 - 2 * v),
+            x = P.de[0] + (P.vers[0] - P.de[0]) * wv,
+            z = P.de[2] + (P.vers[2] - P.de[2]) * wv,
+            sous = Math.max(m.K.sol(x, z), m.K.sol(x + A[0] * 0.18, z + A[1] * 0.18));
+          H = Math.max(H, Math.min(0.5, (sous + 0.07 - P.de[1] - (P.vers[1] - P.de[1]) * wv) / Math.sin(Math.PI * Math.pow(v, 0.82))));
+        }
         P.ou = [P.de[0] + (P.vers[0] - P.de[0]) * w, P.de[1] + (P.vers[1] - P.de[1]) * w + H * Math.sin(Math.PI * Math.pow(u, 0.82)), P.de[2] + (P.vers[2] - P.de[2]) * w];
         P.capOu = P.capDe + cvAngle(P.capVers - P.capDe) * w;
         const fin = -(1 - R) * 17 * Math.min(1, sp) + 4 * R;
@@ -1046,10 +1093,19 @@ function cvFoulee(m, { conduire, lourd, dire, adversaire }) {
     const solPose = poses ? Math.min(...["g", "d"].filter((c) => !L.pieds[c].vol).map((c) => L.pieds[c].p[1])) : (L.solDernier ?? 0);
     L.solDernier = solPose;
     L.portee = haut < 1e8 ? haut - solPose : 1;
+    // le pied va se poser plus bas : le bassin descend avec lui, sans attendre l'appui
+    for (const c of ["g", "d"]) {
+      const P = L.pieds[c];
+      if (!P.vol || !(P.vers[1] < solPose - 0.06)) continue;
+      const h = U.tourner(Rb, cvMoins(os[Be["cuisse_" + c]].art.point, os[0].centre)),
+        d2 = (L.p[0] + L.v[0] * P.reste + h[0] - P.vers[0]) ** 2 + (L.p[1] + L.v[1] * P.reste + h[2] - P.vers[2]) ** 2;
+      // sans s'accroupir sur la jambe d'appui : la fin de la descente se prend à la réception
+      haut = Math.min(haut, Math.max(solPose + 0.8, P.vers[1] + cheville[1] + 0.035 + Math.sqrt(Math.max(0.16, lmax * lmax - d2)) - h[1] + 1.1 * P.reste));
+    }
     const yv = Math.min(haut, solPose + 0.99 + osc);
     L.vy = (L.vy ?? 0) + ((yv - L.y) * 420 - (L.vy ?? 0) * 38) * dt;
     L.y += L.vy * dt;
-    L.y > haut + 0.004 && poses && ((L.y = haut + 0.004), (L.vy = Math.min(L.vy, 0)));
+    L.y > haut + 0.004 && poses && ((L.y = Math.max(haut + 0.004, L.y - 2.6 * dt)), (L.vy = Math.min(L.vy, 0)));
     // ── le haut du corps
     const S = 24 * k + 26 * R,
       elev = (z) => 4 * R + S * z,
