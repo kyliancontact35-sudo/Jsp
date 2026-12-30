@@ -551,6 +551,11 @@ function U1(e, t) {
     face: c,
     voit: s,
     stats: n.stats,
+    sabre: n.m.sabre?.etat ?? null,
+    mural: !!n.m.mural,
+    concentre: !!n.m.concentre,
+    creations: e.creations?.() ?? null,
+    perso: n,
     endurance: n.endurance,
     mana: n.mana,
     dons: vi[n.nom] || [],
@@ -630,6 +635,8 @@ function z1(e) {
         ? (n("esquive", 1.5 + r.reflexes * 0.35, "J'esquive en arrière", "J'esquive sur la gauche", "J'esquive sur la droite"),
           n("garde", 2.2, "Je me mets en garde haute"),
           n("esquive", 0.8, "Je me baisse"),
+          e.jambes < 50 && n("esquive", 0.5 + r.reflexes * 0.12, "Je fais un salto arrière"),
+          e.mana > 30 && n("esquive", 0.4 + r.reflexes * 0.1, "Je disparais et je réapparais derrière lui"),
           n("contre", r.reflexes * 0.25, "Je lui donne un coup de pied dans le ventre"))
         : /tendre la main|saisi/.test(e.alerte)
           ? (n("contre", 3, "Je le frappe au visage", "Je lui donne un coup de pied dans le ventre"), n("esquive", 2.5, "J'esquive en arrière"))
@@ -676,6 +683,7 @@ function z1(e) {
         !(d === "souffle" && e.d > 4.5) &&
         n("sort", c * r.mana * (a ? 0.18 : o ? 0.28 : 0.42) * (e.mana > 45 ? 1 : 0.7) * (e.arsenal && (e.luiSonne || e.luiKO) ? 0.4 : 1), p);
   return (
+    ideesGestes(e, n, { corps: l, elan: u, contact: a, proche: o, souffle: s }),
     e.arsenal && iO(e, n, { corps: l, elan: u, contact: a, proche: o }),
     e.objet &&
       gh[e.objet] &&

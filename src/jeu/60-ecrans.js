@@ -1820,7 +1820,7 @@ var qx = 0.9,
       essais: 3,
     },
   },
-  eg = new Set(["poing", "pied", "enchaine", "sort", "saisir", "projeter", "lancer", "objet", "contre"]),
+  eg = new Set(["poing", "pied", "enchaine", "sort", "saisir", "projeter", "lancer", "objet", "contre", "sabre", "fluide", "dash"]),
   CU = { [Be.tete]: 1.7, [Be.torse]: 1.2, [Be.ventre]: 1.2 };
 function LU(e, t, { graine: n = 1, niveau: r = "normal", essais: i = null } = {}) {
   const s = cl[r] ?? cl.normal,
@@ -1857,7 +1857,7 @@ function LU(e, t, { graine: n = 1, niveau: r = "normal", essais: i = null } = {}
     ];
   }
   function E(_) {
-    const P = pm(_.t, { tient: !!l.m.tenu?.autre, objet: !!l.m.tenu?.objet, grimoire: l.grimoire, adversaire: u.nom, maitrise: vi[l.nom] });
+    const P = pm(_.t, { tient: !!l.m.tenu?.autre, objet: !!l.m.tenu?.objet, grimoire: l.grimoire, adversaire: u.nom, maitrise: vi[l.nom], sabre: !!l.m.sabre, mural: !!l.m.mural });
     return (a.nouveau(), a.appliquerIntention(P), a.impossible() || (P.ecart && !/tient pas encore|^pousser/.test(P.ecart)) ? null : a.intention());
   }
   function A(_, P) {
@@ -2177,6 +2177,7 @@ function OU(e, { commencer: t }) {
         C = S.hidden;
       ((S.hidden = !C), ie("commentJouer").setAttribute("aria-expanded", String(C)));
     }),
+    (ie("fermerRegles").onclick = () => ie("commentJouer").click()),
     addEventListener("keydown", (S) => {
       !s ||
         S.repeat ||
@@ -4173,6 +4174,43 @@ var sS = {
       for (const l of s) o = Math.max(o, Math.abs(l));
       return s.map((l) => (l / o) * 0.6);
     },
+    // la lame qui fend l'air : un souffle plus fin que celui du poing, avec un filet de métal
+    lame: (e) => {
+      const t = 0.9 + 0.25 * e(),
+        n = Dn(zn(0.34, e), "bande", (r) => (900 + 3300 * Pt(Math.sin(Math.PI * Math.min(1, r / 0.24)), 2)) * t, 3.2);
+      return pi(yi([n.map((r, i) => r * Pt(Math.sin(Math.PI * Math.min(1, i / Vn / 0.26)), 2)), 1], [ng(0.34, [[3120 * t, 0.09, 0.05], [4870 * t, 0.06, 0.03]]), 0.5, 0.08]), 0.7);
+    },
+    // tirer la lame : le frottement monte, puis l'acier chante
+    acier: (e) => {
+      const t = 0.95 + 0.1 * e(),
+        n = Dn(zn(0.26, e), "bande", (r) => 1500 + 5200 * Math.min(1, r / 0.22), 2.4).map((r, i) => r * Pt(Math.min(1, i / Vn / 0.2), 1.4) * Math.exp(-Math.max(0, i / Vn - 0.2) / 0.02));
+      return pi(yi([n, 0.8], [ng(1.1, [[2210 * t, 0.42, 0.5], [3485 * t, 0.34, 0.4], [5170 * t, 0.22, 0.28], [7340 * t, 0.12, 0.16]]), 0.55, 0.16]), 0.8);
+    },
+    fourreau: (e) =>
+      pi(yi([Dn(zn(0.3, e), "bande", (t) => 4200 - 2900 * Math.min(1, t / 0.24), 2).map((t, n) => t * Pt(Math.sin(Math.PI * Math.min(1, n / Vn / 0.27)), 1.2)), 0.5], [yr(Dn(zn(0.14, e), "bande", 1500, 1.4), 5e-4, 0.018), 2.4, 0.27], [Ia(0.12, 240, 130, 0.02, 0.03), 0.7, 0.27])),
+    tranche: (e) => {
+      const t = 0.9 + 0.2 * e();
+      return pi(yi([yr(Dn(zn(0.3, e), "bande", (n) => (4600 - 3000 * Math.min(1, n / 0.12)) * t, 1.3), 6e-4, 0.05), 2.4], [Ia(0.26, 210 * t, 74, 0.03, 0.06), 0.8], [ng(0.3, [[2650 * t, 0.07, 0.2], [4120 * t, 0.05, 0.14]]), 0.5]));
+    },
+    // le dash : un claquement sec, puis l'air aspiré derrière lui
+    disparait: (e) => {
+      const n = Dn(zn(0.42, e), "bande", (r) => 5200 * Math.exp(-r / 0.09) + 320, 1.5);
+      return pi(yi([yr(Dn(zn(0.1, e), "haut", 2600, 0.8), 3e-4, 0.01), 1.6], [yr(n, 0.004, 0.09), 2], [Ia(0.3, 130, 48, 0.03, 0.08), 0.9]), 0.9);
+    },
+    reapparait: (e) => {
+      const n = Dn(zn(0.3, e), "bande", (r) => 400 + 4300 * Pt(Math.min(1, r / 0.15), 2), 1.7).map((r, i) => r * Pt(Math.min(1, i / Vn / 0.14), 2) * Math.exp(-Math.max(0, i / Vn - 0.14) / 0.025));
+      return pi(yi([n, 1.2], [yr(Dn(zn(0.12, e), "bas", 420, 0.9), 0.001, 0.03), 2.6, 0.14]), 0.8);
+    },
+    // l'énergie qui descend dans les pieds : une note grave qui enfle
+    flux: (e) => {
+      const n = Np(1.5);
+      let a = 0;
+      for (let i = 0; i < n.length; i++) {
+        const r = i / Vn;
+        ((a += (ul * (92 + 46 * Math.min(1, r / 0.5) + 2.5 * Math.sin(ul * 6 * r))) / Vn), (n[i] = (Math.sin(a) + 0.45 * Math.sin(2.01 * a) + 0.2 * Math.sin(3.02 * a)) * Math.min(1, r / 0.35) * Math.exp(-Math.max(0, r - 0.5) / 0.3)));
+      }
+      return pi(yi([n, 0.7], [Dn(zn(1.5, e), "bande", 900, 0.8).map((r, i) => r * Math.min(1, i / Vn / 0.4) * Math.exp(-Math.max(0, i / Vn - 0.5) / 0.25)), 0.25]), 0.7);
+    },
   },
   rg = {
     pas: 5,
@@ -4193,6 +4231,13 @@ var sS = {
     tambour: 1,
     gong: 1,
     cour: 1,
+    lame: 3,
+    acier: 2,
+    fourreau: 1,
+    tranche: 3,
+    disparait: 2,
+    reapparait: 2,
+    flux: 1,
   },
   ig = Object.keys(rg),
   TF = (e, t = 0) => sS[e](AF(ig.indexOf(e) * 101 + t * 7 + 3)),
@@ -4222,6 +4267,13 @@ var sS = {
     tambour: 1.4,
     gong: 1.36,
     cour: 0.09,
+    lame: 0.5,
+    acier: 0.5,
+    fourreau: 0.5,
+    tranche: 1,
+    disparait: 0.8,
+    reapparait: 0.7,
+    flux: 0.45,
   },
   Vc = (e, t, n) => Math.max(t, Math.min(n, e)),
   wh = (e) => Vc(Math.log(1 + e / 1.5) / Math.log(21), 0, 1);
@@ -4280,7 +4332,7 @@ function sg(e = () => 0) {
             M = Math.hypot(b[0] - h[0], b[1] - h[1], b[2] - h[2]),
             y = f * 100 + g;
           M > 8.5 && !n.get(y)
-            ? (n.set(y, !0), o.push({ nom: "fendre", p: p[g].p.slice(), force: Vc((M - 6) / 10, 0.15, 0.8) }))
+            ? (n.set(y, !0), o.push({ nom: g === Be.main_d && u.m.sabre?.etat === "main" ? "lame" : "fendre", p: p[g].p.slice(), force: Vc((M - 6) / 10, 0.15, 0.8) }))
             : M < 5 && n.set(y, !1);
         }
       }),
@@ -4302,6 +4354,7 @@ var Ah = {
     } catch {}
   },
 };
+var SONS_GESTES = { "sabre.degaine": "acier", "sabre.rengaine": "fourreau", "lame.touche": "tranche", disparait: "disparait", reapparait: "reapparait", traits: "disparait", aura: "flux" };
 function NF({ camera: e = () => ({ p: [0, 2, 5], av: [0, 0, -1] }) } = {}) {
   let t = null,
     n = null,
@@ -4404,7 +4457,7 @@ function NF({ camera: e = () => ({ p: [0, 2, 5], av: [0, 0, -1] }) } = {}) {
     jouer: y,
     SONS: ig,
     ecouter(E) {
-      ((o = E.monde.evenements.lecteur(["choc", "prise", "pouvoir.lance", "pouvoir.touche", "effet", "duel.fin"])),
+      ((o = E.monde.evenements.lecteur(["choc", "prise", "pouvoir.lance", "pouvoir.touche", "effet", "duel.fin", "sabre.degaine", "sabre.rengaine", "lame.touche"])),
         o.lire(),
         (l = sg(E.monde.hauteurSol)),
         c.clear(),
@@ -4446,7 +4499,9 @@ function NF({ camera: e = () => ({ p: [0, 2, 5], av: [0, 0, -1] }) } = {}) {
                   })
                 : R.type === "pouvoir.touche"
                   ? (y("coupFort", { p: I.point, force: 0.4 + 0.6 * wh(I.impulsion) }), y(I.element, { p: I.point, force: 0.5, ton: 1.15 }))
-                  : R.type === "effet" && I.genre === "impact"
+                  : SONS_GESTES[R.type] || (R.type === "effet" && SONS_GESTES[I.genre])
+                    ? y(SONS_GESTES[R.type] ?? SONS_GESTES[I.genre], { p: I?.point ?? E.persos.find((_) => _.nom === R.source?.nom)?.m.lire()[Be.main_d].p ?? null, force: 0.8 })
+                    : R.type === "effet" && I.genre === "impact"
                     ? y(I.element ?? "pierre", { p: I.point, force: 0.4, ton: 1.1 })
                     : R.type === "duel.fin" && y("gong", { force: 0.8 });
         }
@@ -4469,7 +4524,8 @@ function NF({ camera: e = () => ({ p: [0, 2, 5], av: [0, 0, -1] }) } = {}) {
           if (R.genre === "eclat") {
             const I = wh(R.force);
             I >= 0.12 && !C("eclat", A, 0.05) && y(R.force > 9 ? "coupFort" : "coup", { p: R.point, force: 0.35 + 0.65 * I });
-          } else R.genre === "impact" && y(R.element ?? "pierre", { p: R.point, force: 0.4, ton: 1.1 });
+          } else if (SONS_GESTES[R.genre]) C(R.genre + R.qui, A, 0.12) || y(SONS_GESTES[R.genre], { p: R.point, force: 0.8 });
+          else R.genre === "impact" && y(R.element ?? "pierre", { p: R.point, force: 0.4, ton: 1.1 });
       }
     },
     get volume() {

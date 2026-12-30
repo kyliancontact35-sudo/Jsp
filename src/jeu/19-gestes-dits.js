@@ -241,5 +241,5 @@ function nommerCreations(texte, creations) {
     .filter(([n]) => n.length > 1)
     .sort((a, b) => b[0].length - a[0].length)
     .forEach(([n, i]) => (texte = texte.replace(new RegExp("(?<![a-z0-9])" + n.replace(/ /g, "[^a-z0-9]+") + "(?![a-z0-9])", "g"), "macreation" + i)));
-  return texte;
+  return texte.replace(/\bdegain\w*(?: (?:mon|son|le) (?:sabre|katana|epee))? (?:et|puis) (?:je |j'|il )?(?:le |lui )?(?:tranch|frapp|taill|coup)\w*([^,.;]*?) d'un (?:seul )?(?:geste|coup|mouvement)\b/g, "fais un iai$1");
 }

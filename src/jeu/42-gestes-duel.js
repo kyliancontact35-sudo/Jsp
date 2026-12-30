@@ -63,3 +63,25 @@ function majGestes(e) {
   ie("fluxJ").value = p.mana;
   ie("fluxEtat").textContent = mural ? p.nom + " tient à la verticale." : p.m.surEau ? p.nom + " marche sur l'eau." : p.m.concentre ? "Son énergie est dans ses pieds : l'eau et les parois le portent." : "Son énergie est au repos.";
 }
+// Ce que ces gestes ajoutent aux idées proposées au joueur, et donc aux choix de l'ordinateur
+function ideesGestes(e, n, { corps, elan, contact, proche, souffle }) {
+  const jambes = e.jambes < 55,
+    agile = (e.stats.dexterite + e.stats.vitesse) / 14;
+  if (e.sabre === "fourreau") {
+    proche && n("sabre", 2.2 * corps * souffle, "Je dégaine et je tranche d'un seul geste");
+    n("sabre", 1.1 * corps, "Je dégaine et je lui donne un coup de sabre à la tête");
+  } else if (e.sabre === "main") {
+    contact && n("sabre", 2.6 * corps * elan, "Je lui donne un coup de sabre au ventre", "Je tranche en diagonale", "Je lui donne un coup de sabre remontant");
+    proche && n("sabre", 2.2 * corps * elan * souffle, "Je lui donne un coup de sabre à la tête", "Je porte un estoc", "Je bondis et j'abats mon sabre sur lui");
+    proche || n("sabre", 1.3 * corps * souffle, "Je cours vers lui et je lui donne un coup de sabre à la tête");
+    contact || (souffle < 0.4 && n("garde", 0.7, "Je me mets en garde au sabre"));
+  }
+  if (e.mana > 20 && !contact) {
+    n("dash", 0.9 * agile * (0.4 + corps), e.sabre === "main" ? "Je disparais et je réapparais derrière lui, puis je lui donne un coup de sabre" : "Je disparais et je réapparais derrière lui, puis je le frappe à la tête");
+  }
+  if (jambes && proche) {
+    n("fluide", 0.9 * agile * corps * elan * souffle, "Je lui donne un coup de pied sauté dans la tête", "Je lui donne un coup de pied retourné", "Je lui fais une balayette");
+    contact && n("fluide", 0.8 * agile * corps * elan, "Je lui donne un coup de genou sauté dans le ventre", "Je lui donne un coup de coude", "Je fais un uppercut sauté");
+  }
+  for (const c of (e.creations ?? []).slice(0, 4)) compoImpossible(c, e.perso) || n("creation", 0.6, "Je fais " + c.nom);
+}
