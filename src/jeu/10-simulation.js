@@ -21585,7 +21585,9 @@ function kM(e, t) {
     i = wA(e),
     s = Yf.test(e) || /\brentr\w* dedans avec\b/.test(e),
     a = FM(e),
-    o = NM.find(([, x]) => x.test(e))?.[0] ?? null;
+    o = NM.find(([, x]) => x.test(e))?.[0] ?? null,
+    inventee = t.creations?.[/\bmacreation(\d+)\b/.exec(e)?.[1] ?? -1];
+  if (inventee) return r({ action: { type: "mouvement", suite: [{ id: "composition", params: { compo: inventee } }] } });
   if (
     /\b(?:bouge|bouger|remue) pas\b|\b(?:reste|demeure)\w* (?:immobile|sur place|la|en place)\b|\battend\w*\b|\bpatient\w*\b|\bobserv\w*\b|\bne (?:fais|fait) rien\b|\bsans bouger\b|\b(?:passe|saute) (?:mon|son|ce) tour\b|\b(?:m'|s')arret\w*\b|\bstopp?(?:e|er)?\b/.test(
       e,
@@ -22142,7 +22144,7 @@ function pm(e, { tient: t = !1, objet: n = !1, grimoire: r = [], adversaire: i =
 `,
         )
         .match(/^\s*[-–—]\s*(.+)$/m) || [])[1]?.trim() || null,
-    l = LA(CA($f(a.length ? a.join(" puis ") : e.replace(/^\s*[-–—]\s*.+$/gm, " ")))),
+    l = nommerCreations(LA(CA($f(a.length ? a.join(" puis ") : e.replace(/^\s*[-–—]\s*.+$/gm, " ")))), creationsCtx),
     u = PA(l),
     f = { tient: t, objet: n, grimoire: r, maitrise: s, sabre: sabreCtx, mural: muralCtx, creations: creationsCtx },
     p = [];

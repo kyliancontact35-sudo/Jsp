@@ -104,8 +104,6 @@ function gesteDit(e, ctx = {}) {
       return F ? { action: { type: "mouvement", suite: [{ id, params: { ...gesteReglages(F, e), ...params } }] }, ...reste } : null;
     },
     lame = GD_LAME.test(e);
-  // une création du joueur, appelée par son nom
-  for (const c of ctx.creations ?? []) if (c.nom && new RegExp("\\b" + $f(c.nom).replace(/[^a-z0-9 ]/g, ".") + "\\b").test(e)) return { action: { type: "mouvement", suite: [{ id: "composition", params: { compo: c } }] } };
   if (ctx.sabre) {
     if (/\brengain\w*\b/.test(e) || (lame && /\b(?:rang\w*|remet\w*|baiss\w*)\b/.test(e))) return rend("rengainer");
     if (/\biai(?:do|jutsu)?\b/.test(e) || (/\bdegain\w*\b/.test(e) && (GD_TRANCHE.test(e) || $i.test(e.replace(/\bdegain\w*/g, " "))))) return rend("iai");
@@ -234,4 +232,14 @@ function gestesLies(P, I) {
     if (I.style === "uppercut") return mvt("uppercut_saute");
   }
   return null;
+}
+
+// Les mouvements inventés par le joueur s'appellent par leur nom, avant tout le reste de la phrase
+function nommerCreations(texte, creations) {
+  (creations ?? [])
+    .map((c, i) => [$f(c?.nom ?? "").replace(/[^a-z0-9' ]/g, " ").replace(/ +/g, " ").trim(), i])
+    .filter(([n]) => n.length > 1)
+    .sort((a, b) => b[0].length - a[0].length)
+    .forEach(([n, i]) => (texte = texte.replace(new RegExp("(?<![a-z0-9])" + n.replace(/ /g, "[^a-z0-9]+") + "(?![a-z0-9])", "g"), "macreation" + i)));
+  return texte;
 }

@@ -33,7 +33,7 @@ function majCreations(e) {
     boite.replaceChildren(
       ...l.map((c) => {
         const b = Fi("btn", c.nom, () => {
-          e.preparation.agir({ type: "mouvement", suite: [{ id: "composition", params: { compo: compoSure(lireCreations().find((x) => x.nom === c.nom) ?? c) } }] });
+          e.preparation.agir({ cle: "g_creation", label: c.nom, type: "mouvement", suite: [{ id: "composition", params: { compo: compoSure(lireCreations().find((x) => x.nom === c.nom) ?? c) } }] });
           e.majEtat();
         });
         return ((b.type = "button"), b);

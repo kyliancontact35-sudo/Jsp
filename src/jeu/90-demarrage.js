@@ -194,7 +194,8 @@ function zp(e, t, n, r = !1) {
     e.distant)
   )
     for (const a of ["formesPhysiques", "graviteVisible", "toutMontrer"]) ie(a).checked && ((ie(a).checked = !1), ie(a).onchange());
-  ((Ke.preparation = rm(Ke.duel, { noter: Ke.noter })),
+  ((Ke.duel.creations = lireCreations),
+    (Ke.preparation = rm(Ke.duel, { noter: Ke.noter })),
     Ke.ecran.equiper(Ke.noms),
     GF.equiper(Ke.noms),
     Xc.equiper(Ke.noms),
