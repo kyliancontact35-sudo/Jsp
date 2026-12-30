@@ -2074,6 +2074,20 @@ function OU(e, { commencer: t }) {
     ),
       S && e.vue.presenter(r, h));
   }
+  const lieux = LIEUX.liste.map(([nom, titre]) => {
+    const S = document.createElement("button");
+    return (
+      (S.type = "button"),
+      (S.className = "btn"),
+      S.setAttribute("role", "radio"),
+      (S.textContent = titre),
+      (S.onclick = () => {
+        nom !== e.arene && (e.changerLieu(nom), p(!0), y());
+      }),
+      ie("lieux").append(S),
+      [nom, S]
+    );
+  });
   const d = (S) => {
     l = S;
     try {
@@ -2191,7 +2205,9 @@ function OU(e, { commencer: t }) {
       const L = ie("mode-" + v);
       ((L.hidden = !!o), L.classList.toggle("on", l === v), L.setAttribute("aria-checked", String(l === v)));
     }
-    ((ie("contre").hidden = !!o),
+    for (const [nom, v] of lieux) (v.classList.toggle("on", nom === e.arene), v.setAttribute("aria-checked", String(nom === e.arene)));
+    ((ie("lieux").hidden = !!o),
+      (ie("contre").hidden = !!o),
       (ie("adistance").disabled = !S),
       (ie("ouvrirAtelier").hidden = !!o),
       (ie("ouvrirAtelier").disabled = !S),
@@ -3093,7 +3109,7 @@ function mF(
       return;
     }
     (l ||
-      ((l = QU(t(), { envoyer: (N, q) => (N === 0 ? C(JSON.parse(JSON.stringify(q))) : o?.envoyer(q)) })),
+      ((l = QU(t(), { arene: e.arene, envoyer: (N, q) => (N === 0 ? C(JSON.parse(JSON.stringify(q))) : o?.envoyer(q)) })),
       l.arriver(0),
       l.recevoir(0, { type: "choisir", nom: e.accueil.choix[0] }),
       (d = performance.now()),
@@ -5155,3 +5171,24 @@ function jF(e, { percoit: t = () => !0 } = {}) {
     },
   };
 }
+
+// Les lieux où l'on se bat, choisis à l'accueil
+var LIEUX = {
+  liste: [
+    ["kamikochi", "Kamikochi"],
+    ["ginkgos", "Porte des Ginkgos"],
+  ],
+  retenu() {
+    try {
+      const v = localStorage.getItem("duel.lieu");
+      if (LIEUX.liste.some(([n]) => n === v)) return v;
+    } catch {}
+    return "kamikochi";
+  },
+  retenir(v) {
+    try {
+      localStorage.setItem("duel.lieu", v);
+    } catch {}
+    return v;
+  },
+};

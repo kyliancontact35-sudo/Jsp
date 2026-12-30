@@ -1,6 +1,7 @@
 var dS = ie("vue"),
   Th = self.claude?.hot,
-  Hc = self.areneDemandee || wM,
+  // le lieu choisi à l'accueil, retenu d'une fois sur l'autre
+  Hc = self.areneDemandee || LIEUX.retenu(),
   pl = Hc === "essai" || !!self.sansAccueil,
   og = {
     fin: !0,
@@ -19,6 +20,12 @@ var dS = ie("vue"),
     preparation: null,
     interprete: null,
     vue: QN(dS, Hf, mS, { densite: hS ? 0.5 : 1 }),
+    get arene() {
+      return Hc;
+    },
+    changerLieu(e) {
+      ((Hc = LIEUX.retenir(e)), Ke.vue.changerArene(Du(Hc)), Ke.ecran.lieu(Du(Hc).titre));
+    },
     noter: null,
     pret: !1,
     moteurPret: !1,
@@ -95,9 +102,7 @@ var Wc = null;
     revoir: (e) => {
       (Ke.labo.cacher(!0), Up.ouvrirA(e));
     },
-    quitter: () => {
-      (Ke.vue.changerArene(Du(Hc)), Fp(Ke.noms));
-    },
+    quitter: () => Fp(Ke.noms),
   })),
   (ie("ouvrirLabo").onclick = () => {
     !Ke.moteurPret || !Ke.accueil.ouvert || (Ke.accueil.fermer(), Ke.labo.ouvrir());
@@ -109,6 +114,7 @@ function Fp(e) {
     (Ke.auto = null),
     Ke.essai.arreter(),
     Ke.vue.montrerFantome(!1),
+    Ke.vue.changerArene(Du(Hc)),
     document.body.classList.remove("distant", "solo"),
     Ke.accueil.ouvrir(e));
 }
@@ -177,6 +183,7 @@ function ug(e, t = og, n = "ici") {
 function zp(e, t, n, r = !1) {
   ((Ke.pret = !1), (Ke.suspendu = !1), (Ke.visee = null), Ke.essai.arreter(), Ke.vue.montrerFantome(!1));
   const i = Ke.duel;
+  (Ke.vue.changerArene(Du(e.arene.nom)), Ke.ecran.lieu(e.arene.titre));
   if (
     ((Ke.noms = t.slice()),
     (Ke.duel = e),

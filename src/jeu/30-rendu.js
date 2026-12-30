@@ -1361,7 +1361,7 @@ function vD(e, t) {
   (r.setPixelRatio(Math.min(devicePixelRatio, 2)), (r.shadowMap.enabled = !0), (r.shadowMap.type = ku), e.prepend(r.domElement));
   const i = new O2();
   ((i.background = new rn(n.fond)), (i.fog = new e4(n.fond, ...n.brume)));
-  const s = new ds(45, 1, 0.05, t === "essai" ? 100 : 260);
+  const s = new ds(45, 1, 0.05, t === "essai" ? 100 : 1100);
   s.position.set(5.6, 3, 0.9);
   const a = new N_(n.ciel, n.terre, n.ambiante);
   i.add(a);
@@ -1392,7 +1392,15 @@ function vD(e, t) {
       Object.assign(o.shadow.camera, { left: -p.ombre, right: p.ombre, top: p.ombre, bottom: -p.ombre }),
       o.shadow.camera.updateProjectionMatrix());
   }
-  return { rendu: r, scene: i, camera: s, ambiance: u };
+  // dans un grand lieu, la lumière suit les combattants : l'ombre reste nette partout
+  function suivreSoleil(f, p) {
+    const d = Vy[f],
+      c = d.suit === !1 ? [0, 0] : p,
+      h = (2 * d.ombre) / d.carte,
+      g = c.map((b) => Math.round(b / (h * 32)) * h * 32);
+    (o.position.set(d.de[0] + g[0], d.de[1], d.de[2] + g[1]), o.target.position.set(g[0], 0, g[1]));
+  }
+  return { rendu: r, scene: i, camera: s, ambiance: u, suivreSoleil };
 }
 function gD(e) {
   const t = new Zt(new kd(30, 64), el("#86b86a"));
@@ -1523,10 +1531,16 @@ function AD(e) {
 function TD(e, t) {
   const n = new br(),
     r = t.demi,
-    i = new Zt(new Aa(r * 2, r * 2).rotateX(-Math.PI / 2), el("#ffffff"));
+    i = new Zt(
+      geoRelief(t.relief, r + 1, { uv: [2, (l, u) => [(l + r) / (2 * r), (r - u) / (2 * r)]] }),
+      el("#ffffff"),
+    ),
+    eau = bassinSalle();
+  n.add(eau.objet);
+
   ((i.material.map = wD(r)), (i.receiveShadow = !0), n.add(i));
   const s = new Zt(new kd(90, 48).rotateX(-Math.PI / 2), el("#b9b1c9"));
-  ((s.position.y = -0.02), n.add(s));
+  ((s.position.y = -1.3), n.add(s));
   const a = new n_({ color: "#33264a", transparent: !0, opacity: 0.55 });
   for (const o of t.solides) {
     if (o.invisible) continue;
@@ -1551,7 +1565,7 @@ function TD(e, t) {
       (p.position.set(o.pos[0], o.pos[1] + l.t[1] + 0.2, o.pos[2]), n.add(p));
     }
   }
-  return (e.add(n), { objet: n, animer() {} });
+  return (e.add(n), { objet: n, animer: (o) => eau.animer(o) });
 }
 var Sp = {
     HanBushi: { haut: "#e0703a", bas: "#3b2f2c", fant: "#ffb27a", css: "or" },
@@ -5435,10 +5449,16 @@ var D1 = new Oi(new Ne(0, 1, 0), 0),
   ZN = 0.03,
   JN = 0.05;
 function QN(e, t, n, { densite: r = 1 } = {}) {
-  const { rendu: i, scene: s, camera: a, ambiance: o } = vD(e, n.nom),
+  const { rendu: i, scene: s, camera: a, ambiance: o, suivreSoleil } = vD(e, n.nom),
     l = i.domElement,
     u = () =>
-      n.nom === "essai" ? gD(s) : n.nom === "entrainement" ? TD(s, n) : MD(s, n, { densite: r, anisotropie: i.capabilities.getMaxAnisotropy() });
+      n.nom === "essai"
+        ? gD(s)
+        : n.nom === "entrainement"
+          ? TD(s, n)
+          : n.nom === "kamikochi"
+            ? KamiD(s, n, { densite: r })
+            : MD(s, n, { densite: r, anisotropie: i.capabilities.getMaxAnisotropy() });
   let f = u();
   const p = new Map([[n.nom, f]]);
   let d = null,
@@ -5620,7 +5640,14 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
     Q = !1;
   const se = () => ({ p: a.position.toArray(), av: a.getWorldDirection(new Ne()).toArray() }),
     he = ($ = 0) => {
-      ((ne += $), f.animer(ne), A.maj($), C?.animer($, !!T && !k && !Q && A.mode === "libre"), (Q = !1), i.render(s, a));
+      ((ne += $),
+        f.animer(ne),
+        c &&
+          ["kamikochi", "entrainement"].includes(n.nom) &&
+          suivreSoleil(
+            n.nom,
+            [0, 2].map((be) => (c.personnages[0][0].position.toArray()[be] + c.personnages[1][0].position.toArray()[be]) / 2),
+          ), A.maj($), C?.animer($, !!T && !k && !Q && A.mode === "libre"), (Q = !1), i.render(s, a));
     },
     Ee = new CP(),
     Ae = new It();

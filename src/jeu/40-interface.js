@@ -74,7 +74,8 @@ var eO = { tete: 0.26, torse: 0.24, ventre: 0.18, bras_g: 0.06, bras_d: 0.06, ja
     ["deplacement", "Déplacement"],
   ];
 function nO(e, { titreArene: t }) {
-  ie("nomArene").textContent = "Arène : " + t;
+  const lieu = (_) => (ie("nomArene").textContent = "Arène : " + _);
+  lieu(t);
   let n = [];
   function r(_) {
     n = _.map((P, z) => {
@@ -475,6 +476,7 @@ function nO(e, { titreArene: t }) {
     }),
     {
       equiper: r,
+      lieu,
       menu: w,
       majMenu: R,
       tiroir: I,
