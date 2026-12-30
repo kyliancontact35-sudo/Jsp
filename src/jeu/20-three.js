@@ -23671,7 +23671,7 @@ var Ry = (e, t, n) => {
   rh = 0.35,
   HI = 0.235,
   Cy = [0.3, 1.7];
-function XI(e, t, n) {
+function XI(e, t, n, tetes = null) {
   if (n.nom === "essai") return VI(e, t);
   const r = 1.5,
     i = () => n.arbres.map((Z) => ({ c: [Z.x, (Z.hauteur + 1.2 * Z.taille) * r, Z.z], r: 3.05 * Z.taille }));
@@ -23772,6 +23772,27 @@ function XI(e, t, n) {
   const A = (Z) => {
     (k(Z), (a === "duel" || a === "cinema") && P(Z));
   };
+  // ── Le gros plan : la caméra tourne autour d'un visage, de deux mètres à cinq centimètres du nez
+  const gros = { d: 0, qui: 0, lacet: 0.45, tangage: 0.05, p: new Ne(), c: new Ne(), neuf: !0 };
+  function grosPlan(Z, me = 0.62) {
+    if (Z === null || !tetes) return ((gros.d = 0), (u = !1), !1);
+    ((gros.qui = Z), (gros.d = me), (gros.neuf = !0), (gros.lacet = 0.45), (gros.tangage = 0.05));
+    return !0;
+  }
+  function suivreVisage(Z) {
+    const T = tetes()[gros.qui],
+      me = U.tourner(T.r, [0, 0, 1]),
+      cap = Math.atan2(me[0], me[2]),
+      pres = Math.max(0, Math.min(1, (0.6 - gros.d) / 0.45)),
+      B = U.tourner(T.r, [0, 0.01 - 0.042 * pres, 0.045 + 0.075 * pres]),
+      Y = new Ne(T.p[0] + B[0], T.p[1] + B[1], T.p[2] + B[2]);
+    gros.neuf ? ((gros.cap = cap), gros.c.copy(Y)) : ((gros.cap += Math.atan2(Math.sin(cap - gros.cap), Math.cos(cap - gros.cap)) * (1 - Math.exp(-Z * 3))), gros.c.lerp(Y, 1 - Math.exp(-Z * (14 + 20 * pres))));
+    const H = gros.cap + gros.lacet,
+      K = gros.tangage,
+      se = [gros.c.x + Math.sin(H) * Math.cos(K) * gros.d, gros.c.y + Math.sin(K) * gros.d, gros.c.z + Math.cos(H) * Math.cos(K) * gros.d];
+    ((se[1] = Math.max(se[1], n.hauteurSol(se[0], se[2]) + 0.04)), gros.p.set(...se), (gros.neuf = !1));
+    (d.copy(gros.p), c.copy(gros.c), e.position.copy(d), e.lookAt(c));
+  }
   let D = null,
     v = 0;
   const L = globalThis.matchMedia?.("(prefers-reduced-motion:reduce)").matches ?? !1;
@@ -23832,7 +23853,11 @@ function XI(e, t, n) {
       w(Z);
       return;
     }
-    if ((q(), a === "libre")) {
+    if ((q(), gros.d && (a === "duel" || a === "orbite"))) {
+      suivreVisage(Z);
+      return;
+    }
+    if (a === "libre") {
       V(Z);
       return;
     }
@@ -23914,12 +23939,27 @@ function XI(e, t, n) {
     }
     if (oe.size > 2) return;
     const H = 3.2 / t.clientHeight;
+    if (gros.d && a !== "libre") {
+      ((gros.lacet -= B * H), (gros.tangage = Math.max(-1.1, Math.min(1.3, gros.tangage + Y * H))));
+      return;
+    }
     a === "libre"
       ? ((b.lacet -= B * H), (b.tangage = Math.max(-1.5, Math.min(1.5, b.tangage - Y * H))))
       : ((p.lacet += B * H), (p.tangage = Math.max(-0.35, Math.min(1.1, p.tangage + Y * H))));
   });
   const te = (Z) => {
-    (a === "duel" || a === "orbite") && (p.zoom = Math.max(Cy[0], Math.min(Cy[1], p.zoom * Z)));
+    if (a !== "duel" && a !== "orbite") return;
+    // au bout du zoom, on passe au visage ; en reculant, on revient
+    if (gros.d) {
+      ((gros.d = Math.max(0.05, gros.d * Z)), gros.d > 2.1 && (grosPlan(null), (p.zoom = Cy[0] * 1.1)));
+      return;
+    }
+    const me = p.zoom * Z;
+    if (me < Cy[0] * 0.92 && tetes && E) {
+      (grosPlan(E[2] ? 1 : 0, 1.5), (gros.lacet = 0.7));
+      return;
+    }
+    p.zoom = Math.max(Cy[0], Math.min(Cy[1], me));
   };
   return (
     t.addEventListener(
@@ -23934,6 +23974,10 @@ function XI(e, t, n) {
       get mode() {
         return a;
       },
+      grosPlan,
+      get visage() {
+        return gros.d ? gros.qui : null;
+      },
       presenter: z,
       quitterScene: x,
       decaler: N,
@@ -23942,7 +23986,7 @@ function XI(e, t, n) {
         o = Z;
       },
       changerLieu() {
-        ((s = i()), (u = !1), (l = 0));
+        ((s = i()), (u = !1), (l = 0), (gros.d = 0));
       },
       suivre(Z, me, B, Y = 0, H = !1) {
         ((E = Y === 0 ? [Z, me, 0] : [me, Z, 1]), H && (u = !1));
@@ -23952,6 +23996,7 @@ function XI(e, t, n) {
         Object.assign(p, { lacet: 0, tangage: 0, zoom: 1 });
       },
       basculer(Z = a === "libre" ? "duel" : "libre") {
+        ((gros.d = 0), (u = !1));
         if (a === "scene" || a === "cinema" || Z === a) return a;
         if (Z === "libre") {
           const me = c.clone().sub(d).normalize();

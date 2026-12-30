@@ -466,6 +466,14 @@ function nO(e, { titreArene: t }) {
     (ie("boutonCamera").onclick = () => {
       (e.vue.cameras.basculer(), e.majEtat());
     }),
+    (e.voirVisage = () => {
+      const _ = e.vue.cameras;
+      if (_.mode === "libre") _.basculer();
+      const P = e.duel?.iActif ?? 0;
+      (_.grosPlan(_.visage === null ? P : _.visage === P ? 1 - P : null), e.majEtat());
+      for (const z of ["boutonVisage", "laboVisage"]) ie(z).classList.toggle("on", _.visage !== null);
+    }),
+    (ie("boutonVisage").onclick = ie("laboVisage").onclick = () => e.voirVisage()),
     (ie("formesPhysiques").onchange = () => e.vue.montrerFormes(ie("formesPhysiques").checked)),
     (ie("poigneesToujours").onchange = () => e.majEtat()),
     (ie("graviteVisible").onchange = () => e.vue.montrerGravite(ie("graviteVisible").checked)),
@@ -959,6 +967,8 @@ function cO(e, { sauver: t }) {
                 ? (M.preventDefault(), e.pret && ie("texte").focus())
                 : M.code === "KeyE" && !y
                   ? (M.preventDefault(), p())
+                  : M.code === "KeyV" && !y
+                    ? e.voirVisage()
                   : M.code === "KeyO"
                     ? e.ecran.tiroir()
                     : M.code === "KeyP"

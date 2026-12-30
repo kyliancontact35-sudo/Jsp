@@ -787,7 +787,10 @@ attribute vec3 normalLisse;`,
           #ifdef USE_INSTANCING
             c0 = instanceMatrix * c0;
           #endif
-          float dc = length((modelViewMatrix * c0).xyz); transformed += normalLisse * clamp(dc * 0.0015, 0.005, 0.045) * ${t.toFixed(2)}; }`,
+          #ifdef USE_SKINNING
+            c0 = skinMatrix * c0;
+          #endif
+          float dc = length((modelViewMatrix * c0).xyz); transformed += normalLisse * clamp(dc * 0.0015, 0.0005, 0.045) * ${t.toFixed(2)}; }`,
         );
     }),
     (n.customProgramCacheKey = () => "encre" + t),
@@ -1657,12 +1660,21 @@ var b1 = class {
         }
       return this;
     }
+    // une surface toute faite : points, normales, triangles, couleur (ou couleur par point), os
+    maille(e, t, n, r, i) {
+      for (const s of n) this.#e(e[s], t[s], typeof r == "function" ? r(s) : r, i);
+      return this;
+    }
     rigide(e, t, n, r = !0) {
       (e.index && (e = e.toNonIndexed()), (!r || !e.attributes.normal) && e.computeVertexNormals());
       const i = e.attributes.position,
         s = e.attributes.normal,
-        a = [Be[t], 1];
-      for (let o = 0; o < i.count; o++) this.#e([i.getX(o), i.getY(o), i.getZ(o)], [s.getX(o), s.getY(o), s.getZ(o)], n, a);
+        a = [Be[t], 1],
+        ton = e.attributes.ton,
+        l = new rn(n),
+        u = new rn();
+      for (let o = 0; o < i.count; o++)
+        this.#e([i.getX(o), i.getY(o), i.getZ(o)], [s.getX(o), s.getY(o), s.getZ(o)], ton ? u.copy(l).multiplyScalar(Math.min(1.12, ton.getX(o))) : n, a);
       return this;
     }
     finir() {
@@ -2803,7 +2815,8 @@ function jD() {
     a = "#efece6",
     o = "#c9c6c4",
     l = "#393644";
-  (y1(e, t),
+  const peau = sculpterTete(e, t, { nez: 1.05, arete: 0.5, menton: 1.05, creux: 1.2 });
+  (void 0,
     hs(
       e,
       [
@@ -2941,13 +2954,13 @@ function jD() {
         e.rigide(uh(0.027, 0.012, 0.17 + h * 0.006, b + c * 0.004, g - 0.016, 0, 0, 0, c * 0.18), "bras_" + d, s, !1));
     }
   }
-  e.rigide(new _i(0.119, 18, 12, 0, 6.2832, 0, 1.75).scale(0.95, 0.98, 1).rotateX(-0.62).translate(0, 1.672, -0.008), "tete", a);
+  e.rigide(calotte(0.119, 1.75, { ex: 0.95, incline: -0.62, z: -0.008 }), "tete", a);
   for (let d = 0; d < 15; d++) {
     const c = -1.45 + (d * 2.9) / 14,
       h = Math.sin(c) * 0.103,
       g = Math.cos(c) * 0.08 + 0.012;
     e.rigide(
-      Ep([h, 1.722 - Math.abs(c) * 0.03, g], [h * 1.12, 1.795, g * 0.35], [h * 0.35, 1.755, -0.125], 0.026, 0.013),
+      meche([h, 1.722 - Math.abs(c) * 0.03, g], [h * 1.12, 1.795, g * 0.35], [h * 0.35, 1.755, -0.125], 0.026, 0.013),
       "tete",
       d % 3 === 1 ? o : a,
     );
@@ -2961,7 +2974,7 @@ function jD() {
     [0.092, 0.16, 0.012],
   ])
     e.rigide(
-      Ep(
+      meche(
         [d * 0.7, 1.755, 0.086 - Math.abs(d) * 0.3],
         [d * 1.15, 1.74, 0.128 - Math.abs(d) * 0.35],
         [d + h, 1.755 - c, 0.12 - Math.abs(d) * 0.35],
@@ -3000,7 +3013,7 @@ function jD() {
     peau: t,
     arme: true,
     corps: e.finir(),
-    visage: _1({ iris: ["#c9772a", "#7a3d17"], sourcils: "#b9b4b2", ferme: 0.8 }),
+    visage: masquePeint(peau, { iris: ["#c9772a", "#7a3d17"], sourcils: "#b9b4b2", ferme: 0.8 }),
     etoffes: p,
     gabarit: { tronc: 0.135, cuisse: [0.13, 0.16], tibia: [0.165, 0.078], bras: 0.09, manche: [0.085, 0.11] },
   };
@@ -3017,7 +3030,8 @@ function GD() {
     l = "#5e2434",
     u = "#451827",
     f = "#6b4630";
-  (y1(e, t),
+  const peau = sculpterTete(e, t, { nez: 0.86, aile: 0.8, arcade: 0.7, menton: 0.85, levres: 1.05, joue: 0.8, creux: 0.6, pomme: 0.04 });
+  (void 0,
     hs(
       e,
       [
@@ -3142,14 +3156,14 @@ function GD() {
     })),
     { cotes: 18 },
   ),
-    e.rigide(new _i(0.12, 18, 12, 0, 6.2832, 0, 1.85).scale(0.96, 0.98, 1).rotateX(-0.5).translate(0, 1.672, -0.006), "tete", l));
+    e.rigide(calotte(0.12, 1.85), "tete", l));
   for (let c = 0; c < 19; c++) {
     const h = 1 + (c * 4.2832) / 18,
       g = Math.sin(h),
       b = Math.cos(h),
       M = 0.13 + (0.04 * ((c * 5) % 4)) / 3;
     e.rigide(
-      Ep([g * 0.09, 1.74, b * 0.095], [g * 0.137, 1.7, b * 0.145], [g * 0.118 + 0.012 * Math.sin(c * 2.3), 1.7 - M, b * 0.128], 0.026, 0.012, [
+      meche([g * 0.09, 1.74, b * 0.095], [g * 0.137, 1.7, b * 0.145], [g * 0.118 + 0.012 * Math.sin(c * 2.3), 1.7 - M, b * 0.128], 0.026, 0.012, [
         b,
         0,
         -g,
@@ -3167,7 +3181,7 @@ function GD() {
     [0.084, 0.125, 0.014],
   ])
     e.rigide(
-      Ep(
+      meche(
         [c * 0.75, 1.765, 0.074 - Math.abs(c) * 0.25],
         [c * 1.15, 1.745, 0.135 - Math.abs(c) * 0.42],
         [c + g, 1.752 - h, 0.122 - Math.abs(c) * 0.4],
@@ -3183,7 +3197,7 @@ function GD() {
     [0, 0.085, -0.01],
     [0.02, 0.07, -0.07],
   ])
-    e.rigide(Ep([c * 0.6, 1.765, g], [c, 1.765 + h * 0.8, g - 0.02], [c * 1.9, 1.765 + h * 0.75, g - 0.06], 0.02, 0.012), "tete", l);
+    e.rigide(meche([c * 0.6, 1.765, g], [c, 1.765 + h * 0.8, g - 0.02], [c * 1.9, 1.765 + h * 0.75, g - 0.06], 0.02, 0.012), "tete", l);
   (e.rigide(new Ws(0.042, 1).translate(0, 1.8, -0.075), "tete", u),
     e.rigide(new Qo(0.03, 0.008, 6, 12).rotateX(1.2).translate(0, 1.776, -0.066), "tete", a));
   const d = [
@@ -3208,7 +3222,7 @@ function GD() {
   return {
     peau: t,
     corps: e.finir(),
-    visage: _1({ iris: ["#3aa28f", "#1d5c58"], sourcils: "#4a1c2a", ferme: 0.35 }),
+    visage: masquePeint(peau, { iris: ["#3aa28f", "#1d5c58"], sourcils: "#4a1c2a", ferme: 0.35 }),
     etoffes: d,
     gabarit: { tronc: 0.126, cuisse: [0.108, 0.082], tibia: [0.088, 0.066], bras: 0.075, manche: [0.072, 0.09] },
   };
@@ -3227,7 +3241,8 @@ function qD() {
     f = "#c0a56d",
     p = "#231c1c",
     d = "#d8c9a8";
-  (y1(e, t),
+  const peau = sculpterTete(e, t, { nez: 1.12, aile: 1.5, arete: 1, arcade: 1.7, menton: 1.2, levres: 1.15, joue: 1.2, creux: 0.9, pomme: 0.08 });
+  (void 0,
     hs(
       e,
       [
@@ -3395,7 +3410,7 @@ function qD() {
         !1,
       );
   }
-  e.rigide(new _i(0.1165, 18, 12, 0, 6.2832, 0, 1.3).scale(0.94, 0.985, 1).rotateX(-0.42).translate(0, 1.671, -0.006), "tete", "#7d5234");
+  e.rigide(calotte(0.1165, 1.3, { ex: 0.94, ey: 0.985, incline: -0.42, y: 1.671, creux: 0.002, sillons: 60 }), "tete", "#7d5234");
   for (let b = 0; b < 9; b++) {
     const M = -0.5 + b * 0.29,
       y = 1.665 + Math.cos(M) * 0.122,
@@ -3465,7 +3480,7 @@ function qD() {
   return {
     peau: t,
     corps: e.finir(),
-    visage: _1({ iris: ["#8f7a35", "#54401b"], sourcils: "#1d1716", ferme: 0.95, epais: 19, marque: g }),
+    visage: masquePeint(peau, { iris: ["#8f7a35", "#54401b"], sourcils: "#1d1716", ferme: 0.95, epais: 19, marque: g }),
     etoffes: h,
     gabarit: { tronc: 0.14, cuisse: [0.126, 0.13], tibia: [0.128, 0.068], bras: 0.085, manche: [0.066, 0.056] },
   };
@@ -3646,6 +3661,8 @@ function nx(e, t) {
     geometrie: n.corps,
     groupe: i,
     vider: () => n.visage.vider(),
+    detailler: (b) => n.visage.detailler(b),
+    visage: () => ({ centre: r.os3d[Be.tete].matrixWorld }),
     mimer: (b) => n.visage.exprimer(b),
     exprimer(b = "neutre") {
       (h > g + 0.13 && (g = h + 1.8 + ex() * 3.6), n.visage.exprimer(b === "neutre" && h > g ? "clin" : b));
@@ -5494,7 +5511,12 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
   S(t);
   let C = n.nom === "essai" || n.nom === "entrainement" ? null : cx(f.objet, n);
   const E = new Map([[n.nom, C]]),
-    A = XI(a, l, n);
+    A = XI(a, l, n, () =>
+      c.personnages.map(($) => {
+        const be = $[Be.tete];
+        return { p: be.position.toArray(), r: be.quaternion.toArray() };
+      }),
+    );
   function D($) {
     if ($.nom !== n.nom) {
       f.objet.visible = !1;
@@ -5638,6 +5660,16 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
   };
   let ne = 0,
     Q = !1;
+  // de tout près, le visage est repeint plus finement et la caméra voit plus près
+  const approcher = () => {
+    let be = 9;
+    c?.habits.forEach((Ge, We) => {
+      const Je = c.personnages[We][Be.tete].position.distanceTo(a.position) - 0.1;
+      (Ge.detailler(Je < 0.55), (be = Math.min(be, Je)));
+    });
+    const Ie = be > 0.6 ? 0.05 : Math.max(0.006, Math.min(0.05, be * 0.3));
+    Math.abs(Ie - a.near) > 0.002 && ((a.near = Ie), a.updateProjectionMatrix());
+  };
   const se = () => ({ p: a.position.toArray(), av: a.getWorldDirection(new Ne()).toArray() }),
     he = ($ = 0) => {
       ((ne += $),
@@ -5647,7 +5679,7 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
           suivreSoleil(
             n.nom,
             [0, 2].map((be) => (c.personnages[0][0].position.toArray()[be] + c.personnages[1][0].position.toArray()[be]) / 2),
-          ), A.maj($), C?.animer($, !!T && !k && !Q && A.mode === "libre"), (Q = !1), i.render(s, a));
+          ), A.maj($), approcher(), C?.animer($, !!T && !k && !Q && A.mode === "libre"), (Q = !1), i.render(s, a));
     },
     Ee = new CP(),
     Ae = new It();
