@@ -3958,6 +3958,33 @@ function sx(e, t, { couleur: n = "#3fa9ff", pas: r = 0.34, max: i = 260 } = {}) 
   };
 }
 var Rp = 99;
+// Les points qu'on tire pour régler une pose dans le créateur
+function creerPoignees(scene) {
+  const groupe = new br(),
+    zones = [],
+    parNom = new Map(),
+    clair = new Gn({ color: "#ffffff", depthTest: !1, transparent: !0, opacity: 0.92 }),
+    vif = new Gn({ color: "#ffd24a", depthTest: !1 }),
+    invisible = new Gn({ visible: !1 });
+  ((groupe.visible = !1), scene.add(groupe));
+  return {
+    zones,
+    montrer(points, active = null) {
+      groupe.visible = !!points;
+      for (const [nom, p] of Object.entries(points ?? {})) {
+        let b = parNom.get(nom);
+        if (!b) {
+          b = new Zt(new _i(/^(main|pied|tete|torse)/.test(nom) ? 0.032 : 0.024, 14, 10), clair);
+          b.renderOrder = 10;
+          const z = new Zt(new _i(0.085, 8, 6), invisible);
+          ((z.userData.nom = nom), b.add(z), zones.push(z), parNom.set(nom, b), groupe.add(b));
+        }
+        (b.position.set(...p), (b.material = nom === active ? vif : clair));
+      }
+      groupe.updateMatrixWorld(!0);
+    },
+  };
+}
 function lN(e, t, n, r = () => 0) {
   const i = Pp(e, n),
     s = Pp(e, n),
@@ -5563,8 +5590,21 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
       A.attacher(T.monde),
       C?.attacher(T));
   }
+  // une pose présentée par le créateur : le corps y va en douceur, sans la physique
+  let presentee = null;
+  const poigneesPose = creerPoignees(s);
+  function presenterPose(etats, dt) {
+    if (!etats) return ((presentee = null), poigneesPose.montrer(null));
+    const k = presentee ? 1 - Math.exp(-dt * 16) : 1;
+    presentee ??= etats.map((x) => ({ p: new Ne(...x.p), r: new Cr(...x.r) }));
+    etats.forEach((x, i) => (presentee[i].p.lerp(tmpPose.set(...x.p), k), presentee[i].r.slerp(tmpTour.set(...x.r), k)));
+  }
+  const tmpPose = new Ne(),
+    tmpTour = new Cr();
   function Z($, be = 0) {
-    const [Ie, Ge] = c.lire(T),
+    const [Ie, Ge] = c.lire(T);
+    presentee?.forEach((x, i) => (c.personnages[0][i].position.copy(x.p), c.personnages[0][i].quaternion.copy(x.r)));
+    const
       We = T.connaissance?.actif && !k && !T.issue.fini ? T.connaissance : null,
       Je = T.regard,
       ze = N.lire(),
@@ -5751,6 +5791,11 @@ function QN(e, t, n, { densite: r = 1 } = {}) {
     },
     projeter: qe,
     cibleSous: de,
+    presenterPose,
+    poignees: {
+      montrer: (points, active) => poigneesPose.montrer(points, active),
+      sous: ($) => (le($), Ee.intersectObjects(poigneesPose.zones, !1).sort((x, y) => x.distance - y.distance)[0]?.object.userData.nom ?? null),
+    },
     poigneeSous: Oe,
     pointSur: Ce,
     planSol: ye,

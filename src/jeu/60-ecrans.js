@@ -1104,7 +1104,7 @@ function hU(e, t = {}) {
 }
 function mU(e, t = "") {
   return `Tu traduis ce qu'un joueur décrit en mouvements du corps, pris dans une bibliothèque. N'invente ni identifiant ni paramètre.
-${B0().map((r) => {
+${B0().filter((r) => r.id !== "composition").map((r) => {
   const i = Object.entries(r.params ?? {}).map(
     ([s, a]) => s + ":" + (a.genre === "nombre" ? a.min + "-" + a.max + (a.unite ? " " + a.unite : "") : a.valeurs.join("|")),
   );
@@ -1240,6 +1240,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
   const D = () => (E !== e.duel && ((E = e.duel), (A = MU(E))), A),
     v = new Map();
   for (const [Q, se] of PE().entries()) {
+    if (se.fiches.some((x) => x.id === "composition")) continue;
     const he = document.createElement("details"),
       Ee = document.createElement("summary"),
       Ae = qn("div", void 0, "fiches");
@@ -1257,6 +1258,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
     const he = w0(l),
       Ee = [];
     for (const [Ae, le] of Object.entries(he)) {
+      if (le.genre === "compo") continue;
       const Pe = qn("label", jx[Ae] ?? Ae),
         ke = "laboP-" + Ae;
       Pe.htmlFor = ke;
@@ -1322,6 +1324,8 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
   }
   async function P(Q) {
     if (!Q.trim()) return;
+    const faite = e.creations?.().find((x) => $f(Q).replace(/[^a-z0-9 ]/g, " ").includes($f(x.nom).replace(/[^a-z0-9 ]/g, " ").trim()));
+    if (faite) return void w([[{ id: "composition", params: { compo: faite }, dire: ["« " + faite.nom + " »"] }]]);
     const se = ++g;
     if ((ie("laboLecture").replaceChildren(qn("p", "Je lis…")), y === void 0))
       try {
@@ -1343,7 +1347,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
   const z = (Q) => [
     ...(Q.dire?.length
       ? Q.dire
-      : Object.entries(Q.params ?? {}).map(
+      : Object.entries(Q.params ?? {}).filter(([, se]) => typeof se != "object").map(
           ([se, he]) => (jx[se] ?? se).toLowerCase() + " : " + (typeof he == "number" ? Sh(he, Number.isInteger(he) ? 0 : 1) : (Gx[he] ?? he)),
         )),
   ];
@@ -1412,7 +1416,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
   let k = null,
     W = null;
   function V(Q, se, he) {
-    if (!i || a) return;
+    if (!i || a || e.createur?.ouvert) return;
     const [Ee, , Ae] = e.vue.directionCamera(),
       le = Math.hypot(Q, se) || 1,
       Pe = [(Ee * Q + Ae * se) / le, (Ae * Q - Ee * se) / le],
@@ -1431,7 +1435,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
   }
   let j = null;
   (e.vue.ecran.addEventListener("pointerdown", (Q) => {
-    j = i && Q.isPrimary && Q.button <= 0 ? [Q.clientX, Q.clientY, performance.now()] : null;
+    j = i && !e.createur?.ouvert && Q.isPrimary && Q.button <= 0 ? [Q.clientX, Q.clientY, performance.now()] : null;
   }),
     e.vue.ecran.addEventListener("pointerup", (Q) => {
       if (!j || !i || a || Math.hypot(Q.clientX - j[0], Q.clientY - j[1]) > 9 || performance.now() - j[2] > 450) return;
@@ -1605,6 +1609,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
       : { haut: 0, bas: se, gauche: ie("laboDire").offsetWidth, droite: ie("laboVoir").offsetWidth };
   };
   function K() {
+    e.createur?.fermer();
     i &&
       ((i = !1),
       q(),
@@ -1626,6 +1631,7 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
     },
     fermer: K,
     dire: P,
+    jouer: w,
     choisir: L,
     faire: R,
     demander: O,
@@ -1649,9 +1655,9 @@ function yU(e, { ouvrir: t, quitter: n, revoir: r }) {
         ie("hud").hidden = !0;
         for (const Q of b?.lire() ?? [])
           Q.type === "mouvement.fin" && Q.source.nom === C().nom
-            ? M.push({ ...Q.donnees, titre: Jr(Q.donnees.id).titre })
+            ? M.push({ ...Q.donnees, titre: Q.donnees.titre ?? Jr(Q.donnees.id).titre })
             : Q.type === "intention.fin" && Q.cause === c && N(Q.donnees.resultat);
-        ++ne % 6 === 0 && B();
+        (++ne % 6 === 0 && B(), e.createur?.image());
       }
     },
   };

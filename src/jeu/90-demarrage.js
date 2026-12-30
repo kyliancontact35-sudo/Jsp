@@ -104,6 +104,7 @@ var Wc = null;
     },
     quitter: () => Fp(Ke.noms),
   })),
+  (Ke.createur = creerCreateur(Ke)),
   (ie("ouvrirLabo").onclick = () => {
     !Ke.moteurPret || !Ke.accueil.ouvert || (Ke.accueil.fermer(), Ke.labo.ouvrir());
   }));

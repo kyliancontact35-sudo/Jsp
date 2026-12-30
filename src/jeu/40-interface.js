@@ -1055,6 +1055,7 @@ function cO(e, { sauver: t }) {
         e.vue.montrerFantome(y && E),
         e.ecran.majMenu(),
         majGestes(e),
+        majCreations(e),
         r.maj(),
         ie("viserPouvoir").classList.toggle("on", m?.type === "pouvoir"),
         ie("boutonCamera").classList.toggle("on", R));

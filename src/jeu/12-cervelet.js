@@ -338,10 +338,13 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
       };
     })(),
     qui = os.map((o) => o.nom.split("_")[0]),
-    cumulAvance = avance.reduce((l, a) => (l.push([(l.at(-1)?.[0] ?? 0) + a[0], (l.at(-1)?.[1] ?? 0) + a[1]]), l), []),
-    plats = { g: [1], d: [1] },
-    fAv = cvScalaire(T, cumulAvance.map((a) => a[0]), arrets),
-    fGa = cvScalaire(T, cumulAvance.map((a) => a[1]), arrets);
+    plats = { g: [1], d: [1] };
+  let fAv, fGa;
+  const tracerAvance = () => {
+    const cumulAvance = avance.reduce((l, a) => (l.push([(l.at(-1)?.[0] ?? 0) + a[0], (l.at(-1)?.[1] ?? 0) + a[1]]), l), []);
+    ((fAv = cvScalaire(T, cumulAvance.map((a) => a[0]), arrets)), (fGa = cvScalaire(T, cumulAvance.map((a) => a[1]), arrets)));
+  };
+  tracerAvance();
 
   for (const c of ["g", "d"]) for (const e of etapes) plats[c].push(e.repos ? 1 : e.jambes?.[c] ? ((e.jambes[c].pointe ?? 0) > 16 ? 0 : 1) : plats[c].at(-1));
   const deux0 = m.sabre?.etat === "main" && m.sabre.deux ? 1 : 0,
@@ -565,6 +568,23 @@ function cvPreparer(m, partition, { adv = null, vite = 1, enchaine = false, ampl
     return images;
   };
   let images = passer();
+  // changer de pose déplace le bassin : le pas qui porte le coup se règle sur la distance réelle
+  if (cible && !repere)
+    for (let tour = 0; tour < 2; tour++) {
+      let court = false;
+      etapes.forEach((e, i) => {
+        if (e.jusqua === undefined || court) return;
+        // un saut file d'une traite : c'est sa retombée qui compte
+        let der = i;
+        for (; e.vol && etapes[der + 1]?.vol; ) der++;
+        const im = images[Math.min(images.length - 1, Math.round(etapes[der].fin / CV.pas))],
+          manque = Math.hypot(cible[0].p[0] - im.p[0], cible[0].p[2] - im.p[2]) - e.jusqua,
+          reste = (e.max ?? (e.vol ? 6 : 0.9)) + 0.3 - avance[i + 1][0];
+        if (manque > 0.12 && reste > 0.05) ((avance[i + 1] = [avance[i + 1][0] + Math.min(manque, reste, 0.7), avance[i + 1][1]]), (court = true));
+      });
+      if (!court) break;
+      (tracerAvance(), (images = passer()));
+    }
   // viser : on sait maintenant où sera le corps à l'instant du coup, on règle le membre
   const vises = etapes.map((e, i) => [e, i]).filter(([e]) => e.vise);
   if (vises.length && (cible || vises.some(([e]) => e.vise.point))) {

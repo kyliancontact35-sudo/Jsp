@@ -486,7 +486,7 @@ var COUPS_FLUIDES = (() => {
           etapes: [
             { nom: "pivoter", d: 0.24, bras: deux({ leve: 50, vers: 14, coude: 112 }), jambes: paire(c, { leve: 6, genou: 34, pointe: -6 }, { leve: 20, genou: 34, pointe: -14 }), buste: { penche: 10, tourne: 30 * s }, tourne: 96 * s, jusqua: 0.92 },
             { nom: "armer", d: 0.13, jambes: paire(c, { leve: 84, genou: 116, pointe: -6 }, { leve: 14, genou: 24, pointe: -10 }), buste: { penche: 30, tourne: 22 * s }, tourne: 172 * s },
-            { nom: "frapper", d: 0.13, bras: deux({ leve: 40, vers: 30, coude: 96 }), jambes: paire(c, { leve: -52, genou: 6, pointe: -24 }, { leve: 12, genou: 14, pointe: 6 }), buste: { penche: 44 }, salto: 34, tourne: 184 * s, vise: { membre: "pied_" + c, os: os(p.zone), dedans: 0.05 } },
+            { nom: "frapper", d: 0.13, bras: deux({ leve: 40, vers: 30, coude: 96 }), jambes: paire(c, { leve: -46, genou: 6, pointe: -24 }, { leve: 66, genou: 14, pointe: -6 }), buste: { penche: 10 }, salto: 58, tourne: 184 * s, jusqua: 0.94, max: 0.6, vise: { membre: "pied_" + c, os: os(p.zone), dedans: 0.05 } },
             { nom: "ramener", d: 0.17, jambes: paire(c, { leve: 40, genou: 88, pointe: 0 }, { leve: 14, genou: 24 }), buste: { penche: 20 }, salto: 6, tourne: 270 * s },
             { nom: "reposer", d: 0.22, bras: GARDE_G.bras, jambes: paire(c, { leve: 14, genou: 24, pointe: -4 }, { leve: 0, genou: 20, pointe: -8 }), buste: { penche: 6 }, salto: 0, tourne: 360 * s },
           ],
@@ -507,7 +507,7 @@ var COUPS_FLUIDES = (() => {
           etapes: [
             { nom: "fléchir", d: 0.24, bras: deux({ leve: 44, vers: 150, coude: 30 }), jambes: paire(c, { leve: 40, genou: 70, pointe: -20 }, { leve: 58, genou: 78, pointe: -22 }), buste: { penche: 24 } },
             { nom: "s'élancer", d: 0.13, bras: deux({ leve: 80, vers: 30, coude: 60 }), jambes: paire(c, { leve: 66, genou: 100, pointe: 10 }, { leve: -12, genou: 6, pointe: 38 }), buste: { penche: 6 } },
-            { nom: "voler", d: 0.24, vol: true, bras: paire(c, { leve: 40, vers: 120, coude: 50 }, { leve: 72, vers: 14, coude: 88 }), jambes: paire(c, { leve: 92, genou: 8, pointe: -16 }, { leve: 62, genou: 116, pointe: 24 }), buste: { penche: -4 }, salto: -26, jusqua: 0.92, max: 4.5, vise: { membre: "pied_" + c, os: os(p.zone), dedans: 0.06 } },
+            { nom: "voler", d: 0.24, vol: true, bras: paire(c, { leve: 40, vers: 120, coude: 50 }, { leve: 72, vers: 14, coude: 88 }), jambes: paire(c, { leve: 92, genou: 8, pointe: -16 }, { leve: 62, genou: 116, pointe: 24 }), buste: { penche: -4 }, salto: -26, jusqua: 0.72, max: 4.5, vise: { membre: "pied_" + c, os: os(p.zone), dedans: 0.06 } },
             { nom: "retomber", d: 0.24, vol: true, bras: deux({ leve: 60, vers: 60, coude: 40 }), jambes: paire(c, { leve: 34, genou: 34, pointe: -2 }, { leve: 14, genou: 40, pointe: 0 }), buste: { penche: 14 }, salto: 0, avance: 0.05 },
             { nom: "amortir", d: 0.18, ...AMORTI, arret: true },
           ],
@@ -572,7 +572,7 @@ var COUPS_FLUIDES = (() => {
           face: true,
           etapes: [
             { nom: "fléchir", d: 0.22, bras: deux({ leve: 96, vers: 12, coude: 30 }), jambes: paire(c, { leve: 0, genou: 40, pointe: -10 }, { leve: 40, genou: 56, pointe: -16 }), buste: { penche: 16 } },
-            { nom: "monter", d: 0.15, vol: true, bras: deux({ leve: 60, vers: 14, coude: 84 }), jambes: paire(c, { leve: 100, genou: 128, pointe: 30 }, { leve: -14, genou: 8, pointe: 38 }), buste: { penche: -4 }, jusqua: 0.42, max: 1.6, vise: { membre: "genou_" + c, os: os(p.zone), doux: 0.7 } },
+            { nom: "monter", d: 0.15, vol: true, bras: deux({ leve: 60, vers: 14, coude: 84 }), jambes: paire(c, { leve: 100, genou: 128, pointe: 30 }, { leve: -14, genou: 8, pointe: 38 }), buste: { penche: -4 }, jusqua: 0.3, max: 1.9, vise: { membre: "genou_" + c, os: os(p.zone), doux: 0.7 } },
             { nom: "retomber", d: 0.2, vol: true, bras: deux({ leve: 60, vers: 30, coude: 70 }), jambes: paire(c, { leve: 30, genou: 40, pointe: 0 }, { leve: 0, genou: 24, pointe: 0 }), buste: { penche: 10 }, avance: -0.12 },
             { nom: "amortir", d: 0.18, ...AMORTI, arret: true },
           ],

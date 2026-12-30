@@ -12179,6 +12179,10 @@ function pa(e, t = {}) {
       n[i] = s.defaut;
       continue;
     }
+    if (s.genre === "compo") {
+      ((n[i] = compoSure(a)), n[i].etapes.length || r.push(i + " : aucune étape à jouer"));
+      continue;
+    }
     if (s.genre === "nombre") {
       const o = +a;
       Number.isFinite(o)
@@ -15390,7 +15394,7 @@ function DE(e) {
       R = !L.note && w.every((_) => _.ok),
       I = {
         id: L.F.id,
-        titre: L.F.titre,
+        titre: L.p?.compo?.nom ?? L.F.titre,
         params: L.p,
         resultat: R ? "reussi" : "manque",
         ...(L.note ? { pourquoi: L.note } : {}),
@@ -15507,7 +15511,7 @@ function DE(e) {
             retour: !!L.retour,
             pistes: L.pistes.map((w) => ({
               id: w.F.id,
-              titre: w.F.titre,
+              titre: w.p?.compo?.nom ?? w.F.titre,
               etape: w.etapes[w.k]?.nom ?? "fini",
               k: w.k,
               etapes: w.etapes.map((R) => R.nom),

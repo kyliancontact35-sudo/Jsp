@@ -76,7 +76,7 @@ function gesteRaconte(x) {
     );
   if (GD_DITS[x.id]) return GD_DITS[x.id];
   if (!F) return "fait un geste inconnu";
-  const t = F.famille === "creations" || F.creation ? "« " + (x.params?.nom ?? F.titre) + " »" : (/^(?:roulade|pirouette)/i.test(F.titre) ? "une " : "un ") + F.titre.toLowerCase();
+  const t = F.famille === "creations" ? "« " + (x.params?.compo?.nom ?? F.titre) + " »" : (/^(?:roulade|pirouette)/i.test(F.titre) ? "une " : "un ") + F.titre.toLowerCase();
   return "fait " + t;
 }
 // Les réglages lus dans la phrase, pour ceux que la fiche accepte
@@ -105,7 +105,7 @@ function gesteDit(e, ctx = {}) {
     },
     lame = GD_LAME.test(e);
   // une création du joueur, appelée par son nom
-  for (const c of ctx.creations ?? []) if (c.nom && new RegExp("\\b" + $f(c.nom).replace(/[^a-z0-9 ]/g, ".") + "\\b").test(e)) return { action: { type: "mouvement", suite: [{ id: "composition", params: { nom: c.nom, texte: c.texte } }] } };
+  for (const c of ctx.creations ?? []) if (c.nom && new RegExp("\\b" + $f(c.nom).replace(/[^a-z0-9 ]/g, ".") + "\\b").test(e)) return { action: { type: "mouvement", suite: [{ id: "composition", params: { compo: c } }] } };
   if (ctx.sabre) {
     if (/\brengain\w*\b/.test(e) || (lame && /\b(?:rang\w*|remet\w*|baiss\w*)\b/.test(e))) return rend("rengainer");
     if (/\biai(?:do|jutsu)?\b/.test(e) || (/\bdegain\w*\b/.test(e) && (GD_TRANCHE.test(e) || $i.test(e.replace(/\bdegain\w*/g, " "))))) return rend("iai");
@@ -166,6 +166,10 @@ function gesteImpossible(suite, perso) {
     const F = Jr(x.id);
     if (!F) return "ce geste n'existe pas";
     if (F.pour && !F.pour.includes(perso.nom)) return perso.nom + " n'a pas de sabre";
+    if (x.id === "composition") {
+      const non = compoImpossible(x.params?.compo ?? {}, { ...perso, nom: perso.nom, mana });
+      if (non) return non;
+    }
     if (F.famille === "sabre") {
       if (x.id === "rengainer" && !tire) return "le sabre de " + perso.nom + " est déjà au fourreau";
       if (x.id === "degainer" && tire) return perso.nom + " a déjà son sabre en main";
@@ -178,12 +182,12 @@ function gesteImpossible(suite, perso) {
       mana -= cout;
       x.id === "tenir_mur" && (mural = true);
       x.id === "descendre_mur" && (mural = false);
-    } else if (mural && x.id !== "composition") return perso.nom + " est sur une paroi : il doit d'abord en redescendre";
+    } else if (mural) return perso.nom + " est sur une paroi : il doit d'abord en redescendre";
   }
   return null;
 }
 // Durée à annoncer
-var gesteDuree = (suite) => (suite ?? []).reduce((t, x) => t + ({ dash_ombre: 0.5, courir_mur: 3, tenir_mur: 2, rafale: 1.8, salto_vrille: 1.6 }[x.id] ?? 1.2), 0);
+var gesteDuree = (suite) => (suite ?? []).reduce((t, x) => t + (x.id === "composition" ? (x.params?.compo?.etapes ?? []).reduce((s, e) => s + (e.fiche ? 1.1 : (e.d ?? 0.35)), 0.4) : ({ dash_ombre: 0.5, courir_mur: 3, tenir_mur: 2, rafale: 1.8, salto_vrille: 1.6 }[x.id] ?? 1.2)), 0);
 // Le coup que ce corps est en train d'armer, vu par l'adversaire, ou null
 function gesteVise(m) {
   const g = m.guide;

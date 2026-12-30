@@ -23995,6 +23995,10 @@ function XI(e, t, n, tetes = null) {
       recentrer() {
         Object.assign(p, { lacet: 0, tangage: 0, zoom: 1 });
       },
+      // tourner autour de lui jusqu'à le voir de trois quarts face
+      deFace(cap) {
+        Object.assign(p, { lacet: 0.6 - cap - 0.6, tangage: 0, zoom: 1 });
+      },
       basculer(Z = a === "libre" ? "duel" : "libre") {
         ((gros.d = 0), (u = !1));
         if (a === "scene" || a === "cinema" || Z === a) return a;
